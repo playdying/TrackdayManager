@@ -27,7 +27,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v15)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v16)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -179,7 +179,9 @@ damit sich Sicherungen nicht überschreiben). Nach erfolgreichem Export wird das
 rot bei „Noch nie“ oder über 30 Tagen. Import mit „Ersetzen“ fragt ein zweites Mal nach (`App.confirmSheet`).
 
 ## Service Worker
-- Cache-Name: `trackday-v15` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v16` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Beim Install werden alle Dateien mit `cache: 'reload'` geholt. Sonst landen Kopien aus dem HTTP-Cache im neuen
+  Cache (GitHub Pages erlaubt `max-age=600`), und ein Update innerhalb von 10 Minuten bliebe beim alten Stand hängen
 
 ## App-Version
 - Angezeigt in den Einstellungen, eine Stelle: `APP_VERSION` oben in `js/export-import.js` (aktuell 1.2)

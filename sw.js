@@ -1,4 +1,4 @@
-const CACHE = 'trackday-v15';
+const CACHE = 'trackday-v16';
 const ASSETS = [
   '/TrackdayManager/TrackdayManager.html',
   '/TrackdayManager/manifest.json',
@@ -17,9 +17,11 @@ const ASSETS = [
   '/TrackdayManager/js/app.js'
 ];
 
+// cache: 'reload' holt jede Datei frisch vom Server. Ohne das nimmt addAll die Kopie aus dem
+// HTTP-Cache des Browsers (GitHub Pages: bis 10 Minuten) — der neue Cache enthielte dann alte Dateien.
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS))
+    caches.open(CACHE).then(c => c.addAll(ASSETS.map(url => new Request(url, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
