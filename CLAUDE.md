@@ -10,7 +10,17 @@ Sprache: Deutsch. Design: Dark Theme.
 **Live:** https://playdying.github.io/TrackdayManager/TrackdayManager.html
 **Lokal:** `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html (oder `TrackdayManager.html` per Doppelklick öffnen, dann ohne Service Worker).
 **PWA:** Als Homescreen-App installierbar (iOS Safari: Teilen → Zum Home-Bildschirm).
-**Git:** Einziger Branch ist `master` — Standard-Branch auf GitHub und Quelle für GitHub Pages. Keinen `main` anlegen.
+**Git:** Einziger Branch ist `master` — Standard-Branch auf GitHub. Keinen `main` anlegen.
+
+## CI/CD (GitHub Actions)
+- `.github/workflows/deploy.yml` läuft bei jedem Push: erst `npm test`, dann — nur auf `master` und nur bei grünen
+  Tests — `scripts/build-site.js` und Veröffentlichung auf GitHub Pages (Pages-Quelle: „GitHub Actions“).
+  Schlagen Tests fehl, bleibt die alte Version online und GitHub schickt eine E-Mail.
+- Online geht nur, was in `sw.js` unter ASSETS steht (plus `sw.js` und eine `index.html`-Weiterleitung).
+  Tests, Skripte und Doku werden nicht veröffentlicht.
+- Status prüfen: `gh run list --limit 3` bzw. `gh run view <id> --log-failed`
+- Lokale Sperre: `scripts/hooks/pre-commit` bricht Commits bei roten Tests ab. Einmal pro Klon aktivieren:
+  `git config core.hooksPath scripts/hooks` (auf diesem PC erledigt). Notfalls `git commit --no-verify`.
 
 ## Projektstruktur
 ```
@@ -27,16 +37,20 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v16)
+sw.js                     ← Service Worker (Offline-Cache; ASSETS = Liste aller Dateien, die online gehen)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
-package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
+package.json              ← Nur Skripte (npm test, npm start, npm run build) — keine Abhängigkeiten
+.github/workflows/deploy.yml ← CI/CD: Tests, dann Veröffentlichung auf GitHub Pages
 tests/
   utils.test.js           ← Tests für js/utils.js
   data.test.js            ← Tests für js/data.js (Speichern, Migration, Import)
+  build.test.js           ← Tests für Build und Offline-Cache (fehlt eine Datei in sw.js ASSETS?)
   helpers/load-app.js     ← Lädt die Browser-Skripte in eine Node-VM mit simuliertem localStorage
 scripts/
   serve.js                ← Lokaler Dev-Server ohne Abhängigkeiten (App unter /TrackdayManager/ wie auf GitHub Pages)
+  build-site.js           ← Baut _site/ für GitHub Pages und setzt die Cache-Version
+  hooks/pre-commit        ← Lokale Sperre: kein Commit bei roten Tests
 CLAUDE.md                 ← Diese Datei
 README.md                 ← GitHub Projektbeschreibung
 ```
@@ -51,7 +65,8 @@ README.md                 ← GitHub Projektbeschreibung
 7. `js/export-import.js`
 8. `js/app.js`              — muss zuletzt geladen sein (referenziert alle anderen Screens)
 
-Neue JS-Dateien immer auch in `sw.js` (ASSETS) eintragen und die Cache-Version erhöhen.
+Neue Dateien, die die App braucht, immer in `sw.js` unter ASSETS eintragen — sonst fehlen sie offline und online
+(`tests/build.test.js` schlägt dann fehl). Die Cache-Version **nicht** von Hand ändern, sie wird automatisch gesetzt.
 
 ## Tests & Qualität
 - **Vor jedem Commit `npm test` ausführen — nur bei grünen Tests committen.**
@@ -179,7 +194,9 @@ damit sich Sicherungen nicht überschreiben). Nach erfolgreichem Export wird das
 rot bei „Noch nie“ oder über 30 Tagen. Import mit „Ersetzen“ fragt ein zweites Mal nach (`App.confirmSheet`).
 
 ## Service Worker
-- Cache-Name: `trackday-v16` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name in der Quelle ist `trackday-dev` und wird **automatisch** ersetzt: beim Veröffentlichen durch den Commit
+  (`trackday-<sha7>`, scripts/build-site.js), lokal von `npm start` durch den jüngsten Änderungszeitpunkt.
+  Dadurch kommt jedes Update auf iPhone/iPad an. Nicht von Hand hochzählen.
 - Beim Install werden alle Dateien mit `cache: 'reload'` geholt. Sonst landen Kopien aus dem HTTP-Cache im neuen
   Cache (GitHub Pages erlaubt `max-age=600`), und ein Update innerhalb von 10 Minuten bliebe beim alten Stand hängen
 

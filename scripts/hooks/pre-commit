@@ -1,0 +1,23 @@
+#!/bin/sh
+# Verhindert Commits, wenn Tests fehlschlagen.
+# Einmal pro Klon aktivieren:  git config core.hooksPath scripts/hooks
+# Im Notfall überspringen:      git commit --no-verify
+
+NODE=$(command -v node 2>/dev/null)
+if [ -z "$NODE" ] && [ -x "/c/Program Files/nodejs/node.exe" ]; then
+  NODE="/c/Program Files/nodejs/node.exe"
+fi
+if [ -z "$NODE" ]; then
+  echo "pre-commit: Node.js nicht gefunden, Tests übersprungen." >&2
+  exit 0
+fi
+
+if out=$("$NODE" --test 2>&1); then
+  echo "pre-commit: $(echo "$out" | grep -E 'pass [0-9]+$' | sed 's/.*pass //') Tests grün."
+  exit 0
+fi
+
+echo "$out" | grep -E '✖|not ok|Error|(tests|pass|fail) [0-9]+$' | head -40 >&2
+echo "" >&2
+echo "pre-commit: Tests fehlgeschlagen, Commit abgebrochen. Bitte erst die Tests reparieren." >&2
+exit 1

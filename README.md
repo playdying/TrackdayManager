@@ -69,11 +69,15 @@ icon.svg                ← App-Icon
 Benötigt nur [Node.js](https://nodejs.org) (LTS) — keine npm-Pakete.
 
 ```
-npm test     # Unit-Tests ausführen
-npm start    # Lokaler Server: http://localhost:3000/TrackdayManager/TrackdayManager.html
+npm test       # Unit-Tests ausführen
+npm start      # Lokaler Server: http://localhost:3000/TrackdayManager/TrackdayManager.html
+npm run build  # Website wie online nach _site/ bauen
 ```
 
 Ohne Node: `TrackdayManager.html` direkt im Browser öffnen (dann ohne Offline-Cache).
+
+Bei jedem Push laufen auf GitHub automatisch die Tests. Nur wenn alle grün sind, wird die App auf GitHub Pages
+veröffentlicht. Lokale Sperre gegen Commits mit roten Tests: `git config core.hooksPath scripts/hooks`.
 
 ---
 

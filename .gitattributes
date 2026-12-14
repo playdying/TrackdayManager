@@ -1,0 +1,4 @@
+# Shell-Skripte brauchen Unix-Zeilenenden, sonst bricht sh beim Ausführen ab (auch unter Git für Windows)
+scripts/hooks/* text eol=lf
+*.sh text eol=lf
+.github/workflows/*.yml text eol=lf

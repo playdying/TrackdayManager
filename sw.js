@@ -1,4 +1,6 @@
-const CACHE = 'trackday-v16';
+// Nicht von Hand ändern: Beim Veröffentlichen (scripts/build-site.js) und lokal (scripts/serve.js)
+// wird der Name automatisch durch eine Version ersetzt, die sich mit jeder Änderung ändert.
+const CACHE = 'trackday-dev';
 const ASSETS = [
   '/TrackdayManager/TrackdayManager.html',
   '/TrackdayManager/manifest.json',

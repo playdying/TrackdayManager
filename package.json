@@ -4,6 +4,7 @@
   "description": "Mobile-first Web-App für Motorrad-Trackday-Daten",
   "scripts": {
     "start": "node scripts/serve.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node scripts/build-site.js"
   }
 }
