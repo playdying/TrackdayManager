@@ -8,8 +8,10 @@ const {
   getRawValue, getNumericValue,
   compareSessionDateTime, buildCategoryScale, buildChartGroups, buildNumericAxis,
   bestTimeKey, buildBestTimes, bestTimeDelta, buildBestOverview,
-  recentTracks, localDateString, resolveFilters, countLabel
+  recentTracks, localDateString, resolveFilters, countLabel,
+  stepValue, valueChanged
 } = Object.fromEntries([
+  'stepValue', 'valueChanged',
   'parseTime', 'formatTime', 'formatBestzeitInput',
   'getRawValue', 'getNumericValue',
   'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups', 'buildNumericAxis',
@@ -340,6 +342,66 @@ describe('resolveFilters (gespeicherte Filter der Sessions-Ansicht)', () => {
 
   it('kommt mit fehlenden gespeicherten Daten zurecht', () => {
     assert.equal(resolveFilters(null, [], []).bedingung, 'alle');
+  });
+});
+
+describe('stepValue (−/+ Tasten im Setup)', () => {
+  it('Klicks: ganze Schritte', () => {
+    assert.equal(stepValue('12', 1, 1), 13);
+    assert.equal(stepValue('12', -1, 1), 11);
+  });
+
+  it('Federvorspannung: halbe Umdrehungen', () => {
+    assert.equal(stepValue('5', 1, 0.5), 5.5);
+    assert.equal(stepValue('5.5', -1, 0.5), 5);
+  });
+
+  it('Reifendruck: 0,05 bar ohne Rundungsfehler', () => {
+    assert.equal(stepValue('2.3', -1, 0.05), 2.25);
+    assert.equal(stepValue('2.25', 1, 0.05), 2.3);
+    assert.equal(stepValue('1.9', 1, 0.05), 1.95);
+  });
+
+  it('Werte zwischen zwei Rasten springen zur nächsten Raste', () => {
+    assert.equal(stepValue('2.33', 1, 0.05), 2.35);
+    assert.equal(stepValue('2.33', -1, 0.05), 2.3);
+  });
+
+  it('geht nicht unter das Minimum', () => {
+    assert.equal(stepValue('0', -1, 1), 0);
+    assert.equal(stepValue('0.5', -1, 1), 0);
+  });
+
+  it('leeres Feld startet beim Startwert oder beim Minimum', () => {
+    assert.equal(stepValue('', 1, 0.05, { start: 2 }), 2);
+    assert.equal(stepValue('', 1, 1), 0);
+    assert.equal(stepValue(null, -1, 1), 0);
+  });
+
+  it('versteht Komma als Dezimaltrenner', () => {
+    assert.equal(stepValue('2,3', 1, 0.05), 2.35);
+  });
+});
+
+describe('valueChanged (Änderung zur letzten Session)', () => {
+  it('gleiche Zahlen in anderer Schreibweise sind keine Änderung', () => {
+    assert.equal(valueChanged('2.10', 2.1), false);
+    assert.equal(valueChanged('12', 12), false);
+  });
+
+  it('andere Werte sind eine Änderung', () => {
+    assert.equal(valueChanged('13', 12), true);
+    assert.equal(valueChanged('B', 'A'), true);
+  });
+
+  it('Feld neu ausgefüllt oder geleert ist eine Änderung', () => {
+    assert.equal(valueChanged('12', ''), true);
+    assert.equal(valueChanged('', 12), true);
+  });
+
+  it('beide leer oder gleicher Text ist keine Änderung', () => {
+    assert.equal(valueChanged('', undefined), false);
+    assert.equal(valueChanged(' Pirelli ', 'Pirelli'), false);
   });
 });
 

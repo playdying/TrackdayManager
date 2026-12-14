@@ -180,6 +180,32 @@ function resolveFilters(saved, vehicleIds, tracks) {
   return { vehicle, track, bedingung };
 }
 
+// ── −/+ Tasten im Setup ──
+
+// Nächster Wert beim Tippen auf − oder +: rastet auf die Schrittweite ein, nie unter min.
+// Leeres Feld startet bei start (z.B. 2.0 bar), sonst bei min.
+function stepValue(current, direction, step, { min = 0, start = null } = {}) {
+  const decimals = (String(step).split('.')[1] || '').length;
+  const round = v => Number(v.toFixed(decimals));
+  const cur = parseFloat(String(current ?? '').replace(',', '.'));
+  if (isNaN(cur)) return round(start ?? min);
+  const snapped = Math.round(cur / step) * step;
+  // Liegt der Wert zwischen zwei Rasten (z.B. 2.33 bei 0.05), geht der erste Schritt nur bis zur nächsten Raste
+  const next = Math.abs(snapped - cur) > 1e-9
+    ? (direction > 0 ? Math.ceil(cur / step) * step : Math.floor(cur / step) * step)
+    : snapped + direction * step;
+  return round(Math.max(min, next));
+}
+
+// Hat sich ein Feld gegenüber der letzten Session geändert? Zahlen werden als Zahlen verglichen (2.1 = 2.10).
+function valueChanged(current, previous) {
+  const a = String(current ?? '').trim();
+  const b = String(previous ?? '').trim();
+  if (a === b) return false;
+  if (a !== '' && b !== '' && !isNaN(Number(a)) && !isNaN(Number(b))) return Number(a) !== Number(b);
+  return true;
+}
+
 // ── Texte ──
 
 // Anzahl mit passendem Wort: countLabel(1, 'Motorrad', 'Motorräder') → '1 Motorrad'

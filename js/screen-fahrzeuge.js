@@ -11,14 +11,11 @@ const ScreenFahrzeuge = (() => {
     el.innerHTML = `
       <div class="screen-header">
         <span class="screen-title">Motorräder</span>
-        <button class="btn btn-primary" id="btn-add-vehicle" style="font-size:13px;padding:8px 14px;min-height:36px;">
-          + Hinzufügen
-        </button>
+        ${App.settingsButton()}
       </div>
       <div class="scroll-content" id="fahrzeuge-list"></div>
     `;
     _renderList();
-    document.getElementById('btn-add-vehicle').addEventListener('click', _openAddModal);
     _attachCardEvents();
   }
 
@@ -34,12 +31,14 @@ const ScreenFahrzeuge = (() => {
             <path d="M1.8 10.2l6.2 1.4L11 9h3.5L18 7l1.6 4.4-3 3.4H10.2L8 11.6"/><path d="M5 16.8l5.2-2"/><path d="M18.6 13.2L19 16.8"/>
           </svg>
           <p class="empty-state-title">Noch kein Motorrad</p>
-          <p class="empty-state-text">Tippe auf „+ Hinzufügen" um dein erstes Motorrad anzulegen.</p>
+          <p class="empty-state-text">Lege dein Motorrad an, danach kannst du Sessions erfassen.</p>
+          <button class="btn btn-primary" data-add-vehicle>Motorrad anlegen</button>
         </div>`;
       return;
     }
 
-    list.innerHTML = vehicles.map(v => _buildCard(v)).join('');
+    list.innerHTML = vehicles.map(v => _buildCard(v)).join('') + `
+      <button class="btn btn-secondary btn-full" data-add-vehicle>+ Motorrad hinzufügen</button>`;
   }
 
   function _buildCard(v) {
@@ -127,8 +126,8 @@ const ScreenFahrzeuge = (() => {
               : sessionCount > 1 ? `Alle ${sessionCount} Sessions werden ebenfalls gelöscht.` : ''}
           </div>
           <div class="delete-confirm-actions">
-            <button class="btn btn-ghost" style="font-size:13px;padding:6px 12px;min-height:36px" data-cancel-delete="${v.id}">Abbrechen</button>
-            <button class="btn btn-danger" style="font-size:13px;padding:6px 12px;min-height:36px" data-confirm-delete="${v.id}">Löschen</button>
+            <button class="btn btn-ghost" data-cancel-delete="${v.id}">Abbrechen</button>
+            <button class="btn btn-danger" data-confirm-delete="${v.id}">Löschen</button>
           </div>
         </div>` : ''}
       </div>`;
@@ -255,6 +254,11 @@ const ScreenFahrzeuge = (() => {
     const list = document.getElementById('fahrzeuge-list');
 
     list.addEventListener('click', e => {
+      if (e.target.closest('[data-add-vehicle]')) {
+        _openAddModal();
+        return;
+      }
+
       const toggle = e.target.closest('[data-toggle]');
       if (toggle && !e.target.closest('[data-edit]')) {
         const id = toggle.dataset.toggle;
@@ -392,6 +396,7 @@ const ScreenFahrzeuge = (() => {
     editIds.delete(id);
     expandedIds.add(id);
     _renderList();
+    App.toast('Motorrad gespeichert');
   }
 
   function _openAddModal() {
@@ -446,6 +451,7 @@ const ScreenFahrzeuge = (() => {
       });
       overlay.remove();
       _renderList();
+      App.toast('Motorrad angelegt');
     });
 
     setTimeout(() => document.getElementById('modal-add-name')?.focus(), 100);

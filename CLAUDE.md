@@ -25,9 +25,9 @@ js/
   screen-setup.js         ← Setup-Erfassung (Fahrwerk, Reifen, Elektronik) + Edit-Modus
   screen-zeiten.js        ← Sessions-Übersicht, Charts, Filter, Session löschen/bearbeiten
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
-  app.js                  ← Router (App.navigate), Bottom-Nav, DOMContentLoaded-Boot
+  app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v8)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v9)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -82,6 +82,24 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 ```
 Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht liegen getrennt unter
 `trackday_filter` (`loadFilterPrefs`/`saveFilterPrefs` in data.js) und gehören nicht zum Export.
+
+## Navigation & Bedienung (app.js)
+- Untere Leiste: Motorräder | + | Sessions (Grid `1fr auto 1fr`, Plus genau mittig).
+  Einstellungen nur über das Zahnrad oben rechts (`App.settingsButton()`), Zurück mit `App.back()`
+- Wizard und Setup: `body.flow` blendet die untere Leiste aus (Fehltipp würde Eingaben verwerfen)
+- `App.toast(text, { highlight })` für Bestätigungen, `App.confirmSheet({...}, onConfirm)` für Rückfragen
+- Tippflächen mindestens 44 px, Eingabefelder mindestens 16 px Schrift (sonst zoomt iOS beim Antippen),
+  Beschriftungen ohne Versalien, Zeiten mit `font-variant-numeric: tabular-nums`
+
+## Screen: Setup (screen-setup.js)
+- Feste Speichern-Leiste unten (`.savebar`, sticky)
+- −/+ Tasten (`STEPPERS`) für Klicks, Vorspannung (0,5), Reifendruck (0,05, leer startet bei 2,0), TC-Stufe;
+  Rechenlogik in `stepValue()` (utils.js)
+- Geänderte Werte gegenüber der Vorlage (letzte Session bzw. bearbeitete Session) werden blau mit „vorher: …“
+  markiert (`FIELD_PATHS`, `valueChanged()` in utils.js)
+- Zurück mit ungespeicherten Änderungen → Rückfrage „Eingaben verwerfen?“
+- Vorlage = neueste Session nach Datum + Uhrzeit (`getLastSessionForVehicle`), nicht nach createdAt
+- Nach dem Speichern: Toast, bei neuer Bestzeit gelb; Session wird in der Liste markiert (`ScreenZeiten.highlight`)
 
 ## Screen: Wizard (screen-wizard.js)
 - Nur ein Motorrad → Schritt 1 entfällt (2 Punkte statt 3), Zurück aus Schritt 2 führt zu Motorräder
@@ -138,7 +156,7 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v8` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v9` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 
@@ -155,7 +173,7 @@ Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur al
 
 ## Wichtige Designentscheidungen
 - Alle Felder optional (leerer String = nicht gesetzt)
-- Setup-Screen: Felder werden aus letzter Session pro Motorrad vorausgefüllt
+- Setup-Screen: Felder werden aus der neuesten Session (nach Datum) pro Motorrad vorausgefüllt
 - Edit-Modus: `ScreenSetup.startWithSession(session)` lädt bestehende Session zum Bearbeiten
 - Filter-Bar: eigener `<div>` außerhalb scroll-content (verhindert overflow-clipping)
 - Drag-to-scroll auf Filter-Bar für Desktop-Maus

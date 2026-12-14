@@ -75,10 +75,12 @@ input, select, textarea, button {
 }
 
 /* ── Bottom Navigation ── */
+/* Motorräder | + | Sessions — der Plus-Button sitzt genau in der Mitte unter dem Daumen */
 #bottom-nav {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  justify-items: center;
   align-items: center;
-  justify-content: space-around;
   background: var(--surface-1);
   border-top: 1px solid var(--border);
   padding: 8px 0 max(10px, env(safe-area-inset-bottom, 10px));
@@ -93,13 +95,21 @@ input, select, textarea, button {
   background: none;
   border: none;
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   padding: 4px 20px;
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 48px;
+  min-width: 96px;
   transition: color 0.15s;
+}
+
+/* Während Wizard und Setup keine untere Leiste — ein Fehltipp würde die Eingaben verwerfen */
+body.flow #bottom-nav { display: none; }
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .nav-btn.active {
@@ -239,20 +249,20 @@ input, select, textarea, button {
 }
 
 .field-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  line-height: 1.3;
 }
 
+/* Mindestens 16px: iOS zoomt sonst beim Antippen in das Feld */
 .field-input {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-field);
   padding: 11px 14px;
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
   width: 100%;
   outline: none;
   transition: border-color 0.15s;
@@ -280,32 +290,132 @@ textarea.field-input {
   line-height: 1.6;
 }
 
+/* Zwei Felder nebeneinander: Beschriftung, Feld und Hinweis liegen jeweils auf einer Linie,
+   auch wenn eine Beschriftung zweizeilig ist (subgrid) */
 .field-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-rows: auto auto auto;
+  column-gap: 10px;
 }
+
+.field-row > .field-group {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 6px;
+  align-content: start;
+}
+
+.field-row > .field-group > .field-label { align-self: end; }
+
+.field-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Änderung gegenüber der letzten Session */
+.field-prev {
+  display: none;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.field-changed .field-prev { display: block; }
+.field-changed .field-input { border-color: var(--accent); }
+
+.setup-hint {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  line-height: 1.45;
+}
+
+/* −/+ Tasten für Klicks, Vorspannung, Reifendruck, TC */
+.stepper {
+  display: flex;
+  align-items: stretch;
+}
+
+.stepper-btn {
+  flex: 0 0 44px;
+  min-height: 46px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper-btn:first-child { border-radius: var(--radius-field) 0 0 var(--radius-field); border-right: none; }
+.stepper-btn:last-child  { border-radius: 0 var(--radius-field) var(--radius-field) 0; border-left: none; }
+.stepper-btn:active { background: rgba(var(--accent-rgb), 0.2); }
+
+.field-input.stepper-input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0;
+  padding: 11px 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Speichern-Leiste bleibt beim Scrollen unten sichtbar */
+.savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom, 12px));
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+}
+
+.savebar .btn { min-height: 52px; font-size: 16px; }
 
 /* ── Section headings ── */
 .section-title {
   font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  padding: 14px 0 8px;
+}
+
+.card-label {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 14px 0 8px;
+  margin-bottom: 10px;
+}
+
+.group-title {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
 }
 
 /* ── Badges ── */
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 2px 8px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .badge-trocken { background: rgba(var(--highlight-rgb), 0.14); color: var(--highlight); }
@@ -454,7 +564,7 @@ textarea.field-input {
 }
 
 .vehicle-card-meta {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-top: 3px;
 }
@@ -477,10 +587,9 @@ textarea.field-input {
 
 .vehicle-section-title {
   font-family: var(--font-display);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
   margin-bottom: 10px;
 }
@@ -492,8 +601,8 @@ textarea.field-input {
 }
 
 .kv-item { display: flex; flex-direction: column; gap: 2px; }
-.kv-key { font-size: 11px; color: var(--text-muted); }
-.kv-value { font-size: 14px; font-weight: 500; }
+.kv-key { font-size: 13px; color: var(--text-muted); }
+.kv-value { font-size: 15px; font-weight: 500; }
 
 .umbau-tag {
   display: inline-flex;
@@ -519,10 +628,9 @@ textarea.field-input {
 .setup-section-header {
   padding: 14px 16px;
   font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--accent);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -541,6 +649,7 @@ textarea.field-input {
   font-weight: 700;
   text-align: center;
   letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
   color: var(--highlight);
   background: var(--surface-2);
   border: 2px solid var(--border);
@@ -573,19 +682,18 @@ textarea.field-input {
   color: var(--highlight);
   letter-spacing: 0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .bestzeit-label {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .bestzeit-other {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-top: 8px;
 }
@@ -661,7 +769,7 @@ textarea.field-input {
 .bestzeit-delta.slower { color: var(--danger); }
 
 .bestzeit-meta {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-top: 4px;
 }
@@ -701,18 +809,18 @@ textarea.field-input {
 
 .filter-chip {
   flex-shrink: 0;
-  padding: 7px 14px;
-  border-radius: 20px;
+  padding: 0 16px;
+  border-radius: 22px;
   border: 1px solid var(--border);
   background: var(--surface-1);
   color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   -webkit-appearance: none;
   background-image: none;
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
 }
@@ -769,35 +877,45 @@ textarea.field-input {
   min-height: 44px;
 }
 
+/* Zeit und Abstand zur Bestzeit stehen untereinander, damit Strecke und Datum Platz haben */
+.history-entry-times {
+  min-width: 92px;
+  display: flex;
+  flex-direction: column;
+}
+
 .history-entry-time {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
   color: var(--text);
-  min-width: 80px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .history-entry-info {
   flex: 1;
+  min-width: 0;
 }
 
+.history-entry-date .badge { margin-left: 4px; }
+
 .history-entry-track {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .history-entry-date {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
 .history-entry-delta {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--danger);
-  min-width: 50px;
-  text-align: right;
 }
 
 .history-entry-delta.best { color: var(--highlight); }
@@ -805,6 +923,41 @@ textarea.field-input {
 .history-entry-body {
   border-top: 1px solid var(--border);
   padding: 14px;
+}
+
+/* Gerade gespeicherte Session */
+.history-entry.just-saved {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* ── Kurze Bestätigung („Session gespeichert“) ── */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.visible { opacity: 1; transform: translate(-50%, 0); }
+.toast.toast-highlight { border-color: var(--highlight); color: var(--highlight); }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; transform: translate(-50%, 0); }
 }
 
 /* ── Modal ── */
@@ -846,6 +999,21 @@ textarea.field-input {
   margin-bottom: 20px;
 }
 
+.modal-text {
+  font-size: 15px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: -8px 0 20px;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-actions .btn { min-height: 50px; font-size: 16px; }
+
 /* ── Umbauten list (edit mode) ── */
 .umbau-item-edit {
   display: flex;
@@ -862,8 +1030,8 @@ textarea.field-input {
   color: var(--danger);
   cursor: pointer;
   padding: 8px;
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -883,7 +1051,7 @@ textarea.field-input {
 }
 
 .delete-confirm-text {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
   line-height: 1.4;
 }
@@ -918,7 +1086,7 @@ textarea.field-input {
 }
 
 .settings-item-title { font-weight: 600; font-size: 15px; }
-.settings-item-desc { font-size: 12px; color: var(--text-muted); }
+.settings-item-desc { font-size: 14px; color: var(--text-muted); }
 
 /* ── Misc utilities ── */
 .text-accent { color: var(--accent); }

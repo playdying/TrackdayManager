@@ -212,6 +212,44 @@ describe('Import: Daten übernehmen (applyImport)', () => {
   });
 });
 
+describe('getLastSessionForVehicle (Vorlage fürs Setup)', () => {
+  const setup = sessions => {
+    const app = freshApp();
+    sessions.forEach(s => app.get('DB.sessions').push(s));
+    return id => app.get('getLastSessionForVehicle')(id)?.id ?? null;
+  };
+
+  it('nimmt die Session mit dem neuesten Datum, nicht die zuletzt angelegte', () => {
+    const last = setup([
+      { id: 'juni', vehicleId: 'v1', datum: '2026-06-20', uhrzeit: '15:30', createdAt: '2026-06-20T15:00:00Z' },
+      { id: 'nachgetragen-mai', vehicleId: 'v1', datum: '2026-05-02', uhrzeit: '10:00', createdAt: '2026-12-01T10:00:00Z' }
+    ]);
+    assert.equal(last('v1'), 'juni');
+  });
+
+  it('am selben Tag zählt die Uhrzeit', () => {
+    const last = setup([
+      { id: 'nachmittag', vehicleId: 'v1', datum: '2026-05-02', uhrzeit: '14:05' },
+      { id: 'vormittag', vehicleId: 'v1', datum: '2026-05-02', uhrzeit: '10:20' }
+    ]);
+    assert.equal(last('v1'), 'nachmittag');
+  });
+
+  it('alte Sessions ohne Uhrzeit und createdAt funktionieren', () => {
+    const last = setup([
+      { id: 'alt', vehicleId: 'v1', datum: '2024-05-01' },
+      { id: 'neuer', vehicleId: 'v1', datum: '2024-06-01' }
+    ]);
+    assert.equal(last('v1'), 'neuer');
+  });
+
+  it('nur Sessions des gewählten Motorrads, sonst null', () => {
+    const last = setup([{ id: 'r6', vehicleId: 'v2', datum: '2026-07-01' }]);
+    assert.equal(last('v1'), null);
+    assert.equal(last('v2'), 'r6');
+  });
+});
+
 describe('Filter der Sessions-Ansicht merken', () => {
   it('bleiben nach Neustart erhalten', () => {
     const storage = createLocalStorage();

@@ -241,10 +241,12 @@ function deleteEvent(id) {
   _saveData();
 }
 
+// Neueste Session nach Datum + Uhrzeit (nachgetragene oder importierte Sessions zählen nach ihrem Datum),
+// bei Gleichstand die zuletzt angelegte. Vorlage zum Vorausfüllen des Setups.
 function getLastSessionForVehicle(vehicleId) {
   const list = DB.sessions
     .filter(s => s.vehicleId === vehicleId)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    .sort((a, b) => compareSessionDateTime(b, a) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   return list[0] || null;
 }
 

@@ -4,6 +4,35 @@ const ScreenSetup = (() => {
 
   let _wizardState = null;
   let _editSession = null;
+  let _snapshot = '';
+
+  // Felder mit −/+ Tasten: Schrittweite und Startwert für leere Felder
+  const STEPPERS = {
+    'gabel-federvsp': { step: 0.5 },
+    'gabel-druck':    { step: 1 },
+    'gabel-zug':      { step: 1 },
+    'fb-federvsp':    { step: 0.5 },
+    'fb-druck':       { step: 1 },
+    'fb-zug':         { step: 1 },
+    'reifen-v-druck': { step: 0.05, start: 2 },
+    'reifen-h-druck': { step: 0.05, start: 2 },
+    'elek-tc-stufe':  { step: 1 }
+  };
+
+  // Feld-ID → Pfad in der Session, für die Markierung „vorher …“
+  const FIELD_PATHS = {
+    'gabel-negfed': 'gabel.negativfederweg_mm', 'gabel-durch': 'gabel.durchstreckung_mm',
+    'gabel-federvsp': 'gabel.federvorspannung', 'gabel-druck': 'gabel.druckstufe_klicks',
+    'gabel-zug': 'gabel.zugstufe_klicks', 'gabel-oeltyp': 'gabel.oeltyp', 'gabel-oelstand': 'gabel.oelstand_mm',
+    'fb-negfed': 'federbein.negativfederweg_mm', 'fb-hoehe': 'federbein.hoehe_mm', 'fb-messpunkt': 'federbein.messpunkt',
+    'fb-federvsp': 'federbein.federvorspannung', 'fb-druck': 'federbein.druckstufe_klicks', 'fb-zug': 'federbein.zugstufe_klicks',
+    'sek-ritzel': 'sekundaer.ritzel', 'sek-kettenrad': 'sekundaer.kettenrad', 'sek-kettenlaenge': 'sekundaer.kettenlaenge',
+    'reifen-v-hersteller': 'reifen.vorne.hersteller', 'reifen-v-modell': 'reifen.vorne.modell',
+    'reifen-v-compound': 'reifen.vorne.compound', 'reifen-v-druck': 'reifen.vorne.druck',
+    'reifen-h-hersteller': 'reifen.hinten.hersteller', 'reifen-h-modell': 'reifen.hinten.modell',
+    'reifen-h-compound': 'reifen.hinten.compound', 'reifen-h-druck': 'reifen.hinten.druck',
+    'elek-tc-stufe': 'elektronik.tc_stufe', 'elek-tc-modus': 'elektronik.tc_modus', 'gasgriff-rolle': 'gasgriff_rolle'
+  };
 
   function startWithWizardState(ws) {
     _editSession = null;
@@ -48,8 +77,8 @@ const ScreenSetup = (() => {
       </div>
 
       <div class="scroll-content">
-        ${last ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;padding:8px 12px;background:var(--surface-2);border-radius:var(--radius-sm);border:1px solid var(--border)">
-          Vorausgefüllt aus letzter Session vom ${_formatDate(last.datum)}
+        ${last ? `<div class="setup-hint">
+          Vorausgefüllt aus der letzten Session vom ${_formatDate(last.datum)}. Was du änderst, wird blau markiert.
         </div>` : ''}
 
         ${_editSession ? `
@@ -340,7 +369,7 @@ const ScreenSetup = (() => {
             <div class="field-group">
               <label class="field-label">Zeit (MM:SS.mmm)</label>
               <input class="field-input bestzeit-input" id="setup-bestzeit" value="${_esc(pre.bestzeit || '')}" placeholder="2:04.381" inputmode="numeric">
-              <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Nur Ziffern tippen — z.B. 204381 wird zu 2:04.381</div>
+              <div class="field-hint">Nur Ziffern tippen, z.B. 204381 wird zu 2:04.381</div>
             </div>
           </div>
         </div>
@@ -360,24 +389,29 @@ const ScreenSetup = (() => {
           </div>
         </div>
 
-        <button class="btn btn-primary btn-full" id="setup-save" style="margin-top:8px;margin-bottom:8px">
+      </div>
+
+      <div class="savebar">
+        <button class="btn btn-primary btn-full" id="setup-save">
           ${_editSession ? 'Änderungen speichern' : 'Session speichern'}
         </button>
-        <div style="height:8px"></div>
       </div>`;
 
     document.getElementById('setup-back').addEventListener('click', () => {
-      if (_editSession) {
-        _editSession = null;
-        _wizardState = null;
-        App.navigate('zeiten');
-      } else {
-        App.navigate('wizard');
-        ScreenWizard.render();
-      }
+      if (_formState() === _snapshot) { _leave(); return; }
+      App.confirmSheet({
+        title: 'Eingaben verwerfen?',
+        text: _editSession ? 'Deine Änderungen an dieser Session werden nicht gespeichert.' : 'Diese Session wird nicht gespeichert.',
+        confirmLabel: 'Verwerfen',
+        cancelLabel: 'Weiter bearbeiten'
+      }, _leave);
     });
 
     document.getElementById('setup-save').addEventListener('click', _save);
+
+    _addSteppers();
+    _markChanges(pre);
+    _snapshot = _formState();
 
     ['sek-ritzel', 'sek-kettenrad'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', _updateRatio);
@@ -387,6 +421,70 @@ const ScreenSetup = (() => {
     const bzInput = document.getElementById('setup-bestzeit');
     bzInput.addEventListener('input', () => { bzInput.value = formatBestzeitInput(bzInput.value, false); });
     bzInput.addEventListener('blur', () => { bzInput.value = formatBestzeitInput(bzInput.value, true); });
+  }
+
+  function _leave() {
+    if (_editSession) {
+      _editSession = null;
+      _wizardState = null;
+      App.navigate('zeiten');
+    } else {
+      App.navigate('wizard');
+    }
+  }
+
+  // Alle Eingaben als ein String — Vergleich mit dem Stand beim Öffnen zeigt, ob etwas geändert wurde
+  function _formState() {
+    return [...document.querySelectorAll('#screen-setup input, #screen-setup select, #screen-setup textarea')]
+      .map(el => el.value).join('\u0001');
+  }
+
+  // −/+ Tasten links und rechts neben den Feldern aus STEPPERS
+  function _addSteppers() {
+    Object.entries(STEPPERS).forEach(([id, cfg]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const label = input.closest('.field-group')?.querySelector('.field-label')?.textContent || '';
+      const wrap = document.createElement('div');
+      wrap.className = 'stepper';
+      input.replaceWith(wrap);
+      input.classList.add('stepper-input');
+      const btn = (dir, text) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'stepper-btn';
+        b.textContent = text;
+        b.setAttribute('aria-label', `${label} ${dir > 0 ? 'erhöhen' : 'verringern'}`);
+        b.addEventListener('click', () => {
+          input.value = stepValue(input.value, dir, cfg.step, { start: cfg.start ?? null });
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        return b;
+      };
+      wrap.append(btn(-1, '−'), input, btn(1, '+'));
+    });
+  }
+
+  // Geänderte Werte gegenüber der Vorlage (letzte Session bzw. die bearbeitete Session) markieren
+  function _markChanges(pre) {
+    if (!pre || !Object.keys(pre).length) return;
+    Object.entries(FIELD_PATHS).forEach(([id, path]) => {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const prev = getRawValue(pre, path) ?? '';
+      const group = input.closest('.field-group');
+      const hint = document.createElement('div');
+      hint.className = 'field-prev';
+      hint.textContent = `vorher: ${prev === '' ? 'leer' : prev}`;
+      group.appendChild(hint);
+      const update = () => {
+        const changed = valueChanged(input.value, prev);
+        group.classList.toggle('field-changed', changed);
+      };
+      input.addEventListener('input', update);
+      input.addEventListener('change', update);
+      update();
+    });
   }
 
   function _updateRatio() {
@@ -460,15 +558,20 @@ const ScreenSetup = (() => {
       notiz: g('setup-notiz')
     };
 
-    if (isEdit) {
-      updateSession(_editSession.id, sessionData);
-    } else {
-      addSession(sessionData);
-    }
+    const saved = isEdit ? updateSession(_editSession.id, sessionData) : addSession(sessionData);
+
+    // Neue Bestzeit nur melden, wenn es in derselben Gruppe schon eine andere Zeit gab
+    const all = getSessions();
+    const rivals = all.filter(s => s.id !== saved.id && bestTimeKey(s) === bestTimeKey(saved) && parseTime(s.bestzeit) !== null);
+    const newBest = rivals.length > 0 && bestTimeDelta(saved, buildBestTimes(all)) === 0;
 
     _editSession = null;
     _wizardState = null;
+    _snapshot = '';
+    ScreenZeiten.highlight(saved.id);
     App.navigate('zeiten');
+    if (newBest) App.toast(`★ Neue Bestzeit: ${saved.bestzeit}`, { highlight: true });
+    else App.toast(isEdit ? 'Änderungen gespeichert' : 'Session gespeichert');
   }
 
   function _formatDate(dateStr) {

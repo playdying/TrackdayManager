@@ -9,7 +9,13 @@ const ScreenEinstellungen = (() => {
 
     el.innerHTML = `
       <div class="screen-header">
+        <button class="btn-icon" id="settings-back" aria-label="Zurück">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
         <span class="screen-title">Einstellungen</span>
+        <div style="width:44px"></div>
       </div>
       <div class="scroll-content">
 
@@ -66,6 +72,7 @@ const ScreenEinstellungen = (() => {
         <div class="app-version">© Trackday Manager V1.1</div>
       </div>`;
 
+    document.getElementById('settings-back').addEventListener('click', () => App.back());
     document.getElementById('btn-export').addEventListener('click', _showExportModal);
     document.getElementById('btn-import').addEventListener('click', () => {
       document.getElementById('import-file-input').click();

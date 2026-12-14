@@ -8,6 +8,12 @@ const ScreenZeiten = (() => {
   const expandedSessions = new Set();
   let _deleteConfirmId = null;
   let _setupChartIdxByTrack = {};
+  let _highlightId = null;
+
+  // Nach dem Speichern: diese Session beim nächsten Anzeigen kurz hervorheben und in den Blick scrollen
+  function highlight(id) {
+    _highlightId = id;
+  }
 
   const SETUP_PARAMS = [
     { key: 'reifen.vorne.druck',           label: 'Reifen Druck Vorne',        unit: 'bar' },
@@ -39,10 +45,20 @@ const ScreenZeiten = (() => {
     _filterTrack = f.track;
     _filterBedingung = f.bedingung;
 
+    // Gerade gespeicherte Session muss sichtbar sein → Filter, die sie ausblenden, anpassen
+    const saved = _highlightId ? getSession(_highlightId) : null;
+    if (saved) {
+      if (_filterVehicle && _filterVehicle !== saved.vehicleId) _filterVehicle = saved.vehicleId;
+      if (_filterTrack && _filterTrack !== saved.strecke) _filterTrack = saved.strecke;
+      if (_filterBedingung !== 'alle' && _filterBedingung !== saved.bedingung) _filterBedingung = 'alle';
+      saveFilterPrefs({ vehicle: _filterVehicle, track: _filterTrack, bedingung: _filterBedingung });
+    }
+
     const el = document.getElementById('screen-zeiten');
     el.innerHTML = `
       <div class="screen-header">
         <span class="screen-title">Sessions</span>
+        ${App.settingsButton()}
       </div>
       <div class="filter-bar" id="zeiten-filter-bar"></div>
       <div class="scroll-content" id="zeiten-content"></div>`;
@@ -198,12 +214,10 @@ const ScreenZeiten = (() => {
 
       ${chartGroups.map((g, i) => `
         ${!_filterTrack ? `
-        <div style="font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:0.02em;margin:${i === 0 ? '0' : '18px'} 0 10px">${_esc(g.track)}</div>` : ''}
+        <div class="group-title" style="margin-top:${i === 0 ? '0' : '18px'}">${_esc(g.track)}</div>` : ''}
         ${g.chartData.length >= 2 ? `
         <div class="chart-container">
-          <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px">
-            Zeitverlauf — älteste links, neueste rechts
-          </div>
+          <div class="card-label">Rundenzeiten, älteste links</div>
           <canvas class="zeiten-chart" data-group="${i}" height="160"></canvas>
         </div>` : ''}
         <div class="setup-chart-wrapper" data-group="${i}"></div>
@@ -217,9 +231,7 @@ const ScreenZeiten = (() => {
         <p class="empty-state-title">Noch keine Sessions</p>
         <p class="empty-state-text">Tippe auf + um deine erste Trackday-Session zu erfassen.</p>
       </div>` : `
-      <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">
-        ${countLabel(filtered.length, 'Session', 'Sessions')}
-      </div>
+      <div class="card-label">${countLabel(filtered.length, 'Session', 'Sessions')}</div>
       ${timelineItems.map(s => _buildHistoryEntry(s, bestTimes)).join('')}
       `}
       <div style="height:8px"></div>`;
@@ -281,6 +293,15 @@ const ScreenZeiten = (() => {
       });
     });
 
+    if (_highlightId) {
+      const entry = el.querySelector(`[data-expand-session="${_highlightId}"]`)?.closest('.history-entry');
+      if (entry) {
+        entry.classList.add('just-saved');
+        requestAnimationFrame(() => entry.scrollIntoView({ block: 'center' }));
+      }
+      _highlightId = null;
+    }
+
     // Draw lap time charts (one per group)
     el.querySelectorAll('canvas.zeiten-chart').forEach(cv => {
       const g = chartGroups[Number(cv.dataset.group)];
@@ -328,10 +349,10 @@ const ScreenZeiten = (() => {
             </svg>
           </button>
           <div style="text-align:center;flex:1;padding:0 8px">
-            <div style="font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em">
-              Setup Vergleich · ${idx + 1} / ${activeParams.length}
+            <div class="card-label" style="margin-bottom:0">
+              Setup-Vergleich ${idx + 1} von ${activeParams.length}
             </div>
-            <div style="font-size:13px;font-weight:600;color:var(--text);margin-top:2px">
+            <div style="font-size:15px;font-weight:600;color:var(--text);margin-top:2px">
               ${_esc(current.label)}${current.unit ? `<span style="color:var(--text-muted);font-weight:400"> (${current.unit})</span>` : ''}
             </div>
           </div>
@@ -413,7 +434,7 @@ const ScreenZeiten = (() => {
     ctx.scale(dpr, dpr);
     const C = _chartColors();
 
-    const pad = { top: 16, right: 16, bottom: 36, left: 56 };
+    const pad = { top: 16, right: 16, bottom: 36, left: 64 };
     const cW = W - pad.left - pad.right;
     const cH = H - pad.top - pad.bottom;
 
@@ -441,7 +462,7 @@ const ScreenZeiten = (() => {
     ctx.strokeStyle = C.border;
     ctx.lineWidth = 1;
     ctx.fillStyle = C.muted;
-    ctx.font = `10px 'Barlow', sans-serif`;
+    ctx.font = `12px 'Barlow', sans-serif`;
     ctx.textAlign = 'right';
     ticks.forEach(v => {
       const y = toY(v);
@@ -454,7 +475,7 @@ const ScreenZeiten = (() => {
 
     // X labels (dates)
     ctx.fillStyle = C.muted;
-    ctx.font = `10px 'Barlow', sans-serif`;
+    ctx.font = `12px 'Barlow', sans-serif`;
     ctx.textAlign = 'center';
     const step = Math.max(1, Math.floor(data.length / 4));
     data.forEach((d, i) => {
@@ -595,16 +616,18 @@ const ScreenZeiten = (() => {
     return `
       <div class="history-entry">
         <div class="history-entry-header" data-expand-session="${s.id}">
-          <div class="history-entry-time">${s.bestzeit || '—'}</div>
+          <div class="history-entry-times">
+            <div class="history-entry-time">${s.bestzeit || '—'}</div>
+            <div class="history-entry-delta ${isBest ? 'best' : ''}">
+              ${isBest ? '★ Best' : delta !== null ? '+' + delta.toFixed(3) + ' s' : ''}
+            </div>
+          </div>
           <div class="history-entry-info">
             <div class="history-entry-track">${_esc(s.strecke)}</div>
             <div class="history-entry-date">
               ${_formatDate(s.datum)}${s.uhrzeit ? ' · ' + s.uhrzeit : ''}
-              · <span class="badge badge-${s.bedingung}" style="font-size:10px;padding:1px 6px">${s.bedingung}</span>
+              <span class="badge badge-${s.bedingung}">${s.bedingung}</span>
             </div>
-          </div>
-          <div class="history-entry-delta ${isBest ? 'best' : ''}">
-            ${isBest ? '★ Best' : delta !== null ? '+' + delta.toFixed(3) + 's' : ''}
           </div>
         </div>
         ${isExpanded ? `
@@ -613,17 +636,17 @@ const ScreenZeiten = (() => {
           <div class="divider"></div>
           ${isDeleteConfirm ? `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <span style="font-size:13px;color:var(--danger)">Session wirklich löschen?</span>
+            <span style="font-size:14px;color:var(--danger)">Session wirklich löschen?</span>
             <div style="display:flex;gap:8px">
-              <button class="btn btn-ghost" data-cancel-delete-session="${s.id}" style="font-size:12px;padding:6px 10px;min-height:34px">Abbrechen</button>
-              <button class="btn btn-danger" data-confirm-delete-session="${s.id}" style="font-size:12px;padding:6px 10px;min-height:34px">Löschen</button>
+              <button class="btn btn-ghost" data-cancel-delete-session="${s.id}">Abbrechen</button>
+              <button class="btn btn-danger" data-confirm-delete-session="${s.id}">Löschen</button>
             </div>
           </div>` : `
           <div style="display:flex;gap:8px">
-            <button class="btn btn-ghost" data-edit-session="${s.id}" style="font-size:12px;padding:6px 12px;min-height:34px;flex:1">
+            <button class="btn btn-secondary" data-edit-session="${s.id}" style="flex:1">
               Bearbeiten
             </button>
-            <button class="btn btn-ghost" data-delete-session="${s.id}" style="font-size:12px;padding:6px 12px;min-height:34px;color:var(--text-muted)">
+            <button class="btn btn-ghost" data-delete-session="${s.id}">
               Löschen…
             </button>
           </div>`}
@@ -672,7 +695,7 @@ const ScreenZeiten = (() => {
             <span class="kv-value">${_esc(String(val))}</span>
           </div>`).join('')}
       </div>
-      ${s.notiz ? `<div style="font-size:13px;color:var(--text-muted);line-height:1.6;padding-top:8px;border-top:1px solid var(--border)">
+      ${s.notiz ? `<div style="font-size:14px;color:var(--text-muted);line-height:1.6;padding-top:8px;border-top:1px solid var(--border)">
         ${_esc(s.notiz)}
       </div>` : ''}`;
   }
@@ -698,7 +721,7 @@ const ScreenZeiten = (() => {
     ctx.scale(dpr, dpr);
     const C = _chartColors();
 
-    const pad = { top: 16, right: 16, bottom: 36, left: 52 };
+    const pad = { top: 16, right: 16, bottom: 36, left: 62 };
     const cW = W - pad.left - pad.right;
     const cH = H - pad.top - pad.bottom;
 
@@ -715,7 +738,7 @@ const ScreenZeiten = (() => {
     ctx.strokeStyle = C.border;
     ctx.lineWidth = 1;
     ctx.fillStyle = C.muted;
-    ctx.font = `10px 'Barlow', sans-serif`;
+    ctx.font = `12px 'Barlow', sans-serif`;
     ctx.textAlign = 'right';
     axis.ticks.forEach(t => {
       const y = toY(t);
@@ -728,7 +751,7 @@ const ScreenZeiten = (() => {
 
     // X labels (dates)
     ctx.fillStyle = C.muted;
-    ctx.font = `10px 'Barlow', sans-serif`;
+    ctx.font = `12px 'Barlow', sans-serif`;
     ctx.textAlign = 'center';
     const step = Math.max(1, Math.floor(data.length / 4));
     data.forEach((d, i) => {
@@ -804,5 +827,5 @@ const ScreenZeiten = (() => {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  return { render };
+  return { render, highlight };
 })();
