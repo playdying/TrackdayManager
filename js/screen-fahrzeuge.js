@@ -59,10 +59,8 @@ const ScreenFahrzeuge = (() => {
           <div>
             <div class="vehicle-card-title">${_esc(v.name)}</div>
             <div class="vehicle-card-meta">
-              ${v.year ? v.year + ' · ' : ''}
-              ${v.motor?.hubraum ? v.motor.hubraum + ' · ' : ''}
-              ${v.motor?.leistung ? v.motor.leistung : ''}
-              ${sessionCount ? `· ${sessionCount} Session${sessionCount !== 1 ? 's' : ''}` : ''}
+              ${[v.year, v.motor?.hubraum, v.motor?.leistung, sessionCount ? countLabel(sessionCount, 'Session', 'Sessions') : '']
+                .filter(Boolean).map(_esc).join(' · ')}
             </div>
           </div>
           <div class="vehicle-card-actions">
@@ -124,7 +122,9 @@ const ScreenFahrzeuge = (() => {
         ${isDeleteConfirm ? `
         <div class="delete-confirm">
           <div class="delete-confirm-text">
-            Motorrad löschen? Alle ${sessionCount} Session${sessionCount !== 1 ? 's' : ''} werden ebenfalls gelöscht.
+            Motorrad löschen?
+            ${sessionCount === 1 ? 'Die 1 Session wird ebenfalls gelöscht.'
+              : sessionCount > 1 ? `Alle ${sessionCount} Sessions werden ebenfalls gelöscht.` : ''}
           </div>
           <div class="delete-confirm-actions">
             <button class="btn btn-ghost" style="font-size:13px;padding:6px 12px;min-height:36px" data-cancel-delete="${v.id}">Abbrechen</button>

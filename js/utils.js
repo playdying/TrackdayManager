@@ -101,6 +101,92 @@ function buildCategoryScale(categories) {
   return { valueToNum, numToLabel, yRange: [0, categories.length - 1] };
 }
 
+// ── Bestzeiten ──
+// Rundenzeiten sind nur vergleichbar bei gleichem Motorrad, gleicher Strecke und gleicher Bedingung.
+// Sessions ohne Bedingung (alte Daten) zählen als trocken.
+
+function bestTimeKey(s) {
+  return [s.vehicleId || '', s.strecke || '', s.bedingung === 'nass' ? 'nass' : 'trocken'].join('|');
+}
+
+// Schnellste Zeit in Sekunden je Vergleichsgruppe: { 'vehicleId|strecke|bedingung': sekunden }
+function buildBestTimes(sessions) {
+  const best = {};
+  sessions.forEach(s => {
+    const t = parseTime(s.bestzeit);
+    if (t === null) return;
+    const k = bestTimeKey(s);
+    if (!(k in best) || t < best[k]) best[k] = t;
+  });
+  return best;
+}
+
+// Abstand zur Bestzeit der eigenen Vergleichsgruppe in Sekunden (0 = Bestzeit), null ohne gültige Zeit.
+function bestTimeDelta(session, bestTimes) {
+  const t = parseTime(session.bestzeit);
+  const b = bestTimes[bestTimeKey(session)];
+  if (t === null || b === undefined) return null;
+  return Math.round((t - b) * 1000) / 1000;
+}
+
+// Je Motorrad + Strecke die schnellste trockene und die schnellste nasse Session, alphabetisch nach Strecke.
+function buildBestOverview(sessions) {
+  const rows = {};
+  sessions.forEach(s => {
+    const t = parseTime(s.bestzeit);
+    if (t === null || !s.strecke) return;
+    const k = (s.vehicleId || '') + '|' + s.strecke;
+    const row = rows[k] = rows[k] || { vehicleId: s.vehicleId || '', strecke: s.strecke, trocken: null, nass: null };
+    const cond = s.bedingung === 'nass' ? 'nass' : 'trocken';
+    if (!row[cond] || t < parseTime(row[cond].bestzeit)) row[cond] = s;
+  });
+  return Object.values(rows).sort((a, b) =>
+    a.strecke.localeCompare(b.strecke, 'de') || a.vehicleId.localeCompare(b.vehicleId));
+}
+
+// ── Wizard ──
+
+// Zuletzt gefahrene Strecken eines Motorrads, neueste zuerst, ohne Doppelte (auch eigene Strecken).
+function recentTracks(sessions, vehicleId, limit = 3) {
+  const seen = new Set();
+  const out = [];
+  sessions
+    .filter(s => s.vehicleId === vehicleId && s.strecke)
+    .sort((a, b) => compareSessionDateTime(b, a))
+    .forEach(s => {
+      if (seen.has(s.strecke) || out.length >= limit) return;
+      seen.add(s.strecke);
+      out.push({ name: s.strecke, km: s.streckeKm || '' });
+    });
+  return out;
+}
+
+// Datum als YYYY-MM-DD in Ortszeit (toISOString wäre UTC und liefert nachts den Vortag).
+function localDateString(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// ── Sessions-Filter ──
+
+// Prüft gespeicherte Filter gegen die aktuellen Daten. Gibt es nur ein Motorrad, ist es vorgewählt,
+// damit die Graphen ohne Umweg erscheinen.
+function resolveFilters(saved, vehicleIds, tracks) {
+  const s = saved || {};
+  let vehicle = vehicleIds.includes(s.vehicle) ? s.vehicle : '';
+  if (!vehicle && vehicleIds.length === 1) vehicle = vehicleIds[0];
+  const track = tracks.includes(s.track) ? s.track : '';
+  const bedingung = ['alle', 'trocken', 'nass'].includes(s.bedingung) ? s.bedingung : 'alle';
+  return { vehicle, track, bedingung };
+}
+
+// ── Texte ──
+
+// Anzahl mit passendem Wort: countLabel(1, 'Motorrad', 'Motorräder') → '1 Motorrad'
+function countLabel(n, singular, pluralForm) {
+  return `${n} ${n === 1 ? singular : pluralForm}`;
+}
+
 // Motorrad + Strecke gefiltert → eine Gruppe. Nur Motorrad → eine Gruppe pro Strecke mit ≥ 2 Sessions.
 // Ohne Motorrad-Filter → keine Gruppen (Zeiten verschiedener Motorräder sind nicht vergleichbar).
 function buildChartGroups(sessions, filterVehicle, filterTrack) {

@@ -19,7 +19,7 @@ const ScreenEinstellungen = (() => {
           <div class="settings-item-label">
             <span class="settings-item-title">Export</span>
             <span class="settings-item-desc">
-              ${vehicles.length} Motorrad${vehicles.length !== 1 ? 'räder' : ''} · ${sessions.length} Session${sessions.length !== 1 ? 's' : ''} exportieren
+              ${countLabel(vehicles.length, 'Motorrad', 'Motorräder')} · ${countLabel(sessions.length, 'Session', 'Sessions')} exportieren
             </span>
           </div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.8">
@@ -190,11 +190,11 @@ const ScreenEinstellungen = (() => {
         <div class="modal-handle"></div>
         <div class="modal-title">Import</div>
         <p style="font-size:14px;color:var(--text-muted);margin-bottom:20px;line-height:1.6">
-          Die Datei enthält <strong style="color:var(--text)">${vCount} Motorrad${vCount !== 1 ? 'räder' : ''}</strong> und
-          <strong style="color:var(--text)">${sCount} Session${sCount !== 1 ? 's' : ''}</strong>.
+          Die Datei enthält <strong style="color:var(--text)">${countLabel(vCount, 'Motorrad', 'Motorräder')}</strong> und
+          <strong style="color:var(--text)">${countLabel(sCount, 'Session', 'Sessions')}</strong>.
         </p>
         <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6">
-          Aktuell gespeichert: ${existingV} Motorräder, ${existingS} Sessions.
+          Aktuell gespeichert: ${countLabel(existingV, 'Motorrad', 'Motorräder')}, ${countLabel(existingS, 'Session', 'Sessions')}.
         </p>
         <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
           <button class="btn btn-secondary btn-full" id="import-merge">
@@ -217,14 +217,14 @@ const ScreenEinstellungen = (() => {
     overlay.querySelector('#import-merge').addEventListener('click', () => {
       applyImport(data, 'merge');
       overlay.remove();
-      _showSuccess(`Import abgeschlossen: ${vCount} Motorräder, ${sCount} Sessions zusammengeführt.`);
+      _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} zusammengeführt.`);
       render();
     });
 
     overlay.querySelector('#import-replace').addEventListener('click', () => {
       applyImport(data, 'replace');
       overlay.remove();
-      _showSuccess(`Import abgeschlossen: ${vCount} Motorräder, ${sCount} Sessions geladen.`);
+      _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} geladen.`);
       render();
     });
   }

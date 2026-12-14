@@ -33,6 +33,12 @@ const ScreenZeiten = (() => {
   ];
 
   function render() {
+    const tracks = [...new Set(getSessions().map(s => s.strecke).filter(Boolean))];
+    const f = resolveFilters(loadFilterPrefs(), getVehicles().map(v => v.id), tracks);
+    _filterVehicle = f.vehicle;
+    _filterTrack = f.track;
+    _filterBedingung = f.bedingung;
+
     const el = document.getElementById('screen-zeiten');
     el.innerHTML = `
       <div class="screen-header">
@@ -65,7 +71,7 @@ const ScreenZeiten = (() => {
         ${trackLabel}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-left:5px;flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <div class="filter-divider"></div>
+      <div class="filter-break"></div>
       <button class="filter-chip ${_filterBedingung === 'alle' ? 'active' : ''}" data-cond="alle">Alle</button>
       <button class="filter-chip ${_filterBedingung === 'trocken' ? 'active' : ''}" data-cond="trocken">☀ Trocken</button>
       <button class="filter-chip ${_filterBedingung === 'nass' ? 'active' : ''}" data-cond="nass">🌧 Nass</button>
@@ -78,9 +84,7 @@ const ScreenZeiten = (() => {
       ];
       _openFilterSheet('Motorrad', options, _filterVehicle, val => {
         _filterVehicle = val;
-        _setupChartIdxByTrack = {};
-        _renderFilters();
-        _renderContent();
+        _applyFilters();
       });
     });
 
@@ -91,21 +95,29 @@ const ScreenZeiten = (() => {
       ];
       _openFilterSheet('Strecke', options, _filterTrack, val => {
         _filterTrack = val;
-        _setupChartIdxByTrack = {};
-        _renderFilters();
-        _renderContent();
+        _applyFilters();
       });
     });
 
     bar.querySelectorAll('[data-cond]').forEach(btn => {
       btn.addEventListener('click', () => {
         _filterBedingung = btn.dataset.cond;
-        _renderFilters();
-        _renderContent();
+        _applyFilters();
       });
     });
 
-    _enableDragScroll(bar);
+    if (!bar.dataset.dragScroll) {
+      _enableDragScroll(bar);
+      bar.dataset.dragScroll = '1';
+    }
+  }
+
+  // Filter merken (übersteht App-Neustart) und Ansicht neu aufbauen
+  function _applyFilters() {
+    saveFilterPrefs({ vehicle: _filterVehicle, track: _filterTrack, bedingung: _filterBedingung });
+    _setupChartIdxByTrack = {};
+    _renderFilters();
+    _renderContent();
   }
 
   function _enableDragScroll(el) {
@@ -157,9 +169,9 @@ const ScreenZeiten = (() => {
       return da - db;
     });
 
-    const withTime = filtered.filter(s => parseTime(s.bestzeit) !== null);
-    const bestSeconds = withTime.length ? Math.min(...withTime.map(s => parseTime(s.bestzeit))) : null;
-    const bestSession = withTime.find(s => parseTime(s.bestzeit) === bestSeconds);
+    // Bestzeit und Abstand je Motorrad + Strecke + Bedingung, unabhängig vom Filter
+    const bestTimes = buildBestTimes(allSessions);
+    const overview = buildBestOverview(filtered);
 
     const chartGroups = buildChartGroups(filtered, _filterVehicle, _filterTrack);
 
@@ -182,18 +194,7 @@ const ScreenZeiten = (() => {
       .sort((a, b) => _dateOf(b) - _dateOf(a));
 
     el.innerHTML = `
-      ${bestSession ? `
-      <div class="bestzeit-banner">
-        <div>
-          <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px">Bestzeit</div>
-          <div class="bestzeit-value">${_esc(bestSession.bestzeit)}</div>
-          <div class="bestzeit-meta">
-            ${_formatDate(bestSession.datum)} · ${_esc(bestSession.strecke)}
-            ${bestSession.reifen?.vorne?.hersteller ? '· ' + _esc(bestSession.reifen.vorne.hersteller) : ''}
-          </div>
-        </div>
-        <div><span class="badge badge-${bestSession.bedingung}">${bestSession.bedingung}</span></div>
-      </div>` : ''}
+      ${_buildBestBanner(overview)}
 
       ${chartGroups.map((g, i) => `
         ${!_filterTrack ? `
@@ -217,11 +218,21 @@ const ScreenZeiten = (() => {
         <p class="empty-state-text">Tippe auf + um deine erste Trackday-Session zu erfassen.</p>
       </div>` : `
       <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px">
-        ${filtered.length} Session${filtered.length !== 1 ? 's' : ''}
+        ${countLabel(filtered.length, 'Session', 'Sessions')}
       </div>
-      ${timelineItems.map(s => _buildHistoryEntry(s, bestSeconds)).join('')}
+      ${timelineItems.map(s => _buildHistoryEntry(s, bestTimes)).join('')}
       `}
       <div style="height:8px"></div>`;
+
+    // Zeile der Bestzeiten-Übersicht antippen → auf Motorrad + Strecke filtern
+    el.querySelectorAll('[data-best-track]').forEach(row => {
+      row.addEventListener('click', () => {
+        _filterVehicle = row.dataset.bestVehicle;
+        _filterTrack = row.dataset.bestTrack;
+        _applyFilters();
+        document.getElementById('screen-zeiten').scrollTop = 0;
+      });
+    });
 
     // Event listeners for session list
     el.querySelectorAll('[data-expand-session]').forEach(btn => {
@@ -526,11 +537,57 @@ const ScreenZeiten = (() => {
     });
   }
 
+  // ── Bestzeiten oben ──
+  // Eine Strecke: große Bestzeit (trocken, darunter nass). Mehrere: eine Zeile je Strecke, antippbar.
+
+  function _buildBestBanner(rows) {
+    if (!rows.length) return '';
+    const vehicleName = id => getVehicle(id)?.name || '';
+
+    if (rows.length === 1) {
+      const r = rows[0];
+      const main = r.trocken || r.nass;
+      const other = r.trocken ? r.nass : null;
+      return `
+      <div class="bestzeit-banner">
+        <div>
+          <div class="bestzeit-label">Bestzeit ${_esc(r.strecke)}</div>
+          <div class="bestzeit-value">${_esc(main.bestzeit)}</div>
+          <div class="bestzeit-meta">
+            ${[_formatDate(main.datum), getVehicles().length > 1 ? vehicleName(r.vehicleId) : '', main.reifen?.vorne?.hersteller]
+              .filter(Boolean).map(_esc).join(' · ')}
+          </div>
+          ${other ? `
+          <div class="bestzeit-other">Nass: <strong>${_esc(other.bestzeit)}</strong> · ${_formatDate(other.datum)}</div>` : ''}
+        </div>
+        <div><span class="badge badge-${main.bedingung === 'nass' ? 'nass' : 'trocken'}">${main.bedingung === 'nass' ? 'nass' : 'trocken'}</span></div>
+      </div>`;
+    }
+
+    const showVehicle = new Set(rows.map(r => r.vehicleId)).size > 1;
+    return `
+      <div class="bestzeit-banner bestzeit-overview">
+        <div class="best-row best-row-head">
+          <span class="bestzeit-label">Bestzeiten</span>
+          <span class="best-row-time"><span class="badge badge-trocken">trocken</span></span>
+          <span class="best-row-time"><span class="badge badge-nass">nass</span></span>
+        </div>
+        ${rows.map(r => `
+        <button class="best-row" data-best-track="${_esc(r.strecke)}" data-best-vehicle="${_esc(r.vehicleId)}">
+          <span class="best-row-track">
+            ${_esc(r.strecke)}
+            ${showVehicle ? `<small>${_esc(vehicleName(r.vehicleId))}</small>` : ''}
+          </span>
+          <span class="best-row-time ${r.trocken ? 'trocken' : 'empty'}">${r.trocken ? _esc(r.trocken.bestzeit) : '—'}</span>
+          <span class="best-row-time ${r.nass ? 'nass' : 'empty'}">${r.nass ? _esc(r.nass.bestzeit) : '—'}</span>
+        </button>`).join('')}
+      </div>`;
+  }
+
   // ── History Entry ──
 
-  function _buildHistoryEntry(s, bestSeconds) {
-    const secs = parseTime(s.bestzeit);
-    const delta = (secs !== null && bestSeconds !== null) ? secs - bestSeconds : null;
+  function _buildHistoryEntry(s, bestTimes) {
+    const delta = bestTimeDelta(s, bestTimes);
     const isBest = delta === 0;
     const isExpanded = expandedSessions.has(s.id);
     const isDeleteConfirm = _deleteConfirmId === s.id;
@@ -590,11 +647,14 @@ const ScreenZeiten = (() => {
       ['Druck Hinten', rh?.druck !== '' && rh?.druck !== undefined ? rh.druck + ' bar' : null],
       ['Ritzel / Kettenrad', (s.sekundaer?.ritzel && s.sekundaer?.kettenrad) ? `${s.sekundaer.ritzel} / ${s.sekundaer.kettenrad} = ${(s.sekundaer.kettenrad / s.sekundaer.ritzel).toFixed(3)}` : null],
       ['Kettenlänge', s.sekundaer?.kettenlaenge ? s.sekundaer.kettenlaenge + ' Glieder' : null],
+      ['Gabel Negativfederweg', _num(s.gabel?.negativfederweg_mm, 'mm')],
+      ['Gabel Durchstreckung', _num(s.gabel?.durchstreckung_mm, 'mm')],
       ['Gabel Vorspannung', s.gabel?.federvorspannung !== '' && s.gabel?.federvorspannung !== undefined ? s.gabel.federvorspannung + ' Umdr.' : null],
       ['Gabel Druckstufe', s.gabel?.druckstufe_klicks !== '' ? s.gabel?.druckstufe_klicks + ' Klicks' : null],
       ['Gabel Zugstufe', s.gabel?.zugstufe_klicks !== '' ? s.gabel?.zugstufe_klicks + ' Klicks' : null],
       ['Gabel Öltyp', s.gabel?.oeltyp !== '' && s.gabel?.oeltyp !== undefined ? String(s.gabel.oeltyp) : null],
       ['Gabel Öllevel', s.gabel?.oelstand_mm !== '' && s.gabel?.oelstand_mm !== undefined ? s.gabel.oelstand_mm + ' mm' : null],
+      ['Federbein Negativfederweg', _num(s.federbein?.negativfederweg_mm, 'mm')],
       ['Federbein Vorspannung', s.federbein?.federvorspannung !== '' && s.federbein?.federvorspannung !== undefined ? s.federbein.federvorspannung + ' Umdr.' : null],
       ['Federbein Druckstufe', s.federbein?.druckstufe_klicks !== '' ? s.federbein?.druckstufe_klicks + ' Klicks' : null],
       ['Federbein Zugstufe', s.federbein?.zugstufe_klicks !== '' ? s.federbein?.zugstufe_klicks + ' Klicks' : null],
@@ -615,6 +675,12 @@ const ScreenZeiten = (() => {
       ${s.notiz ? `<div style="font-size:13px;color:var(--text-muted);line-height:1.6;padding-top:8px;border-top:1px solid var(--border)">
         ${_esc(s.notiz)}
       </div>` : ''}`;
+  }
+
+  // Zahl mit Einheit, oder null wenn leer (0 ist ein gültiger Wert)
+  function _num(value, unit) {
+    if (value === '' || value === undefined || value === null) return null;
+    return value + ' ' + unit;
   }
 
   // ── Lap Time Chart ──

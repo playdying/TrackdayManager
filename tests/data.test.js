@@ -211,3 +211,25 @@ describe('Import: Daten übernehmen (applyImport)', () => {
     assert.equal(app.get('getEvents()').length, 0);
   });
 });
+
+describe('Filter der Sessions-Ansicht merken', () => {
+  it('bleiben nach Neustart erhalten', () => {
+    const storage = createLocalStorage();
+    freshApp(storage).get('saveFilterPrefs')({ vehicle: 'v1', track: 'Most', bedingung: 'nass' });
+    assert.deepEqual(plain(freshApp(storage).get('loadFilterPrefs()')), { vehicle: 'v1', track: 'Most', bedingung: 'nass' });
+  });
+
+  it('liegen getrennt von den Daten und landen nicht im Export', () => {
+    const storage = createLocalStorage();
+    const app = freshApp(storage);
+    app.get('saveFilterPrefs')({ vehicle: 'v1' });
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+    assert.equal(JSON.stringify(app.get('getExportPayload()')).includes('v1'), false);
+  });
+
+  it('ohne oder mit kaputten gespeicherten Filtern gibt es ein leeres Objekt', () => {
+    assert.deepEqual(plain(freshApp().get('loadFilterPrefs()')), {});
+    const storage = createLocalStorage({ trackday_filter: '{kaputt' });
+    assert.deepEqual(plain(freshApp(storage).get('loadFilterPrefs()')), {});
+  });
+});

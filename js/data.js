@@ -248,6 +248,26 @@ function getLastSessionForVehicle(vehicleId) {
   return list[0] || null;
 }
 
+// ── Filter der Sessions-Ansicht (eigener Schlüssel, gehört nicht zum Export) ──
+
+const FILTER_KEY = 'trackday_filter';
+
+function loadFilterPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(FILTER_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveFilterPrefs(prefs) {
+  localStorage.setItem(FILTER_KEY, JSON.stringify({
+    vehicle: prefs.vehicle || '',
+    track: prefs.track || '',
+    bedingung: prefs.bedingung || 'alle'
+  }));
+}
+
 // ── Export ──
 
 function getExportPayload() {

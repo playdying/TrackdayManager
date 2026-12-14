@@ -15,11 +15,13 @@ const ScreenWizard = (() => {
   };
 
   function start() {
-    state.step = 1;
-    state.vehicleId = null;
+    // Nur ein Motorrad → Auswahl überspringen
+    const vehicles = getVehicles();
+    state.vehicleId = vehicles.length === 1 ? vehicles[0].id : null;
+    state.step = state.vehicleId ? 2 : 1;
     state.bedingung = 'trocken';
     const now = new Date();
-    state.datum = now.toISOString().slice(0, 10);
+    state.datum = localDateString(now);
     state.uhrzeit = now.toTimeString().slice(0, 5);
     state.temperatur = { luft: '', asphalt: '' };
     state.strecke = null;
@@ -35,6 +37,24 @@ const ScreenWizard = (() => {
       case 2: _renderStep2(); break;
       case 3: _renderStep3(); break;
     }
+  }
+
+  // Schritt 1 gibt es nur bei mehreren Motorrädern
+  function _hasVehicleStep() {
+    return getVehicles().length > 1;
+  }
+
+  function _stepDots() {
+    const steps = _hasVehicleStep() ? [1, 2, 3] : [2, 3];
+    return `
+      <div class="wizard-step-indicator">
+        ${steps.map(n => `<div class="wizard-dot ${n === state.step ? 'active' : n < state.step ? 'done' : ''}"></div>`).join('')}
+      </div>`;
+  }
+
+  function _goToSetup() {
+    ScreenSetup.startWithWizardState(state);
+    App.navigate('setup');
   }
 
   // ── Step 1: Fahrzeug auswählen ──
@@ -53,11 +73,7 @@ const ScreenWizard = (() => {
         <span class="screen-title">Neue Session</span>
         <div style="width:44px"></div>
       </div>
-      <div class="wizard-step-indicator">
-        <div class="wizard-dot active"></div>
-        <div class="wizard-dot"></div>
-        <div class="wizard-dot"></div>
-      </div>
+      ${_stepDots()}
       <div class="scroll-content" style="padding-top:16px">
         <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Welches Motorrad fährst du heute?</p>
         ${vehicles.length === 0 ? `
@@ -71,30 +87,26 @@ const ScreenWizard = (() => {
               <div class="list-item-name">${_esc(v.name)}</div>
               <div class="list-item-meta">${[v.year, v.motor?.hubraum, v.motor?.leistung].filter(Boolean).join(' · ')}</div>
             </div>
-            ${state.vehicleId === v.id ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+            ${_chevron(state.vehicleId === v.id)}
           </div>`).join('')}
-        <div style="height:20px"></div>
-        ${vehicles.length > 0 ? `
-        <button class="btn btn-primary btn-full" id="wizard-next-1" ${state.vehicleId ? '' : 'disabled'} style="opacity:${state.vehicleId ? 1 : 0.4}">
-          Weiter
-        </button>` : ''}
       </div>`;
 
     document.getElementById('wizard-back').addEventListener('click', () => App.navigate('fahrzeuge'));
     document.getElementById('wizard-go-vehicles')?.addEventListener('click', () => App.navigate('fahrzeuge'));
 
+    // Antippen wählt das Motorrad und geht direkt weiter
     el.querySelectorAll('[data-select-vehicle]').forEach(item => {
       item.addEventListener('click', () => {
         state.vehicleId = item.dataset.selectVehicle;
-        _renderStep1();
+        state.step = 2;
+        render();
       });
     });
+  }
 
-    document.getElementById('wizard-next-1')?.addEventListener('click', () => {
-      if (!state.vehicleId) return;
-      state.step = 2;
-      render();
-    });
+  // Pfeil rechts zeigt: Antippen geht weiter. Die zuletzt gewählte Zeile ist blau.
+  function _chevron(active) {
+    return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${active ? 'var(--accent)' : 'currentColor'}" stroke-width="2" style="flex-shrink:0;color:var(--text-muted)"><polyline points="9 18 15 12 9 6"/></svg>`;
   }
 
   // ── Step 2: Bedingung, Datum, Temperaturen ──
@@ -112,11 +124,7 @@ const ScreenWizard = (() => {
         <span class="screen-title">Bedingungen</span>
         <div style="width:44px"></div>
       </div>
-      <div class="wizard-step-indicator">
-        <div class="wizard-dot done"></div>
-        <div class="wizard-dot active"></div>
-        <div class="wizard-dot"></div>
-      </div>
+      ${_stepDots()}
       <div class="scroll-content" style="padding-top:16px">
 
         <p class="field-label" style="margin-bottom:10px">Streckenbedingung</p>
@@ -168,7 +176,12 @@ const ScreenWizard = (() => {
         <button class="btn btn-primary btn-full" id="wizard-next-2">Weiter</button>
       </div>`;
 
-    document.getElementById('wizard-back').addEventListener('click', () => { state.step = 1; render(); });
+    document.getElementById('wizard-back').addEventListener('click', () => {
+      _saveStep2();
+      if (!_hasVehicleStep()) { App.navigate('fahrzeuge'); return; }
+      state.step = 1;
+      render();
+    });
 
     el.querySelectorAll('[data-condition]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -178,19 +191,25 @@ const ScreenWizard = (() => {
     });
 
     document.getElementById('wizard-next-2').addEventListener('click', () => {
-      state.datum = document.getElementById('wiz-datum').value;
-      state.uhrzeit = document.getElementById('wiz-uhrzeit').value;
-      state.temperatur.luft = document.getElementById('wiz-luft').value;
-      state.temperatur.asphalt = document.getElementById('wiz-asphalt').value;
+      _saveStep2();
       state.step = 3;
       render();
     });
+  }
+
+  function _saveStep2() {
+    state.datum = document.getElementById('wiz-datum').value;
+    state.uhrzeit = document.getElementById('wiz-uhrzeit').value;
+    state.temperatur.luft = document.getElementById('wiz-luft').value;
+    state.temperatur.asphalt = document.getElementById('wiz-asphalt').value;
   }
 
   // ── Step 3: Strecke auswählen ──
 
   function _renderStep3() {
     const el = document.getElementById('screen-wizard');
+    const recent = recentTracks(getSessions(), state.vehicleId);
+    const recentNames = new Set(recent.map(t => t.name));
 
     el.innerHTML = `
       <div class="screen-header">
@@ -202,19 +221,16 @@ const ScreenWizard = (() => {
         <span class="screen-title">Strecke</span>
         <div style="width:44px"></div>
       </div>
-      <div class="wizard-step-indicator">
-        <div class="wizard-dot done"></div>
-        <div class="wizard-dot done"></div>
-        <div class="wizard-dot active"></div>
-      </div>
+      ${_stepDots()}
       <div class="scroll-content" style="padding-top:16px">
         <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">Welche Strecke fährst du?</p>
 
-        ${STRECKEN.map(s => `
-          <div class="list-item ${state.strecke === s.name && !state.eigeneStrecke ? 'active' : ''}" data-select-track="${_esc(s.name)}" data-km="${s.km}">
-            <span class="list-item-name">${_esc(s.name)}</span>
-            <span class="list-item-meta">${s.km} km</span>
-          </div>`).join('')}
+        ${recent.length ? `
+        <div class="section-title" style="padding-top:0">Zuletzt gefahren</div>
+        ${recent.map(_trackItem).join('')}
+        <div class="section-title">Alle Strecken</div>` : ''}
+
+        ${STRECKEN.filter(s => !recentNames.has(s.name)).map(_trackItem).join('')}
 
         <div class="list-item ${state.eigeneStrecke ? 'active' : ''}" id="btn-eigene-strecke">
           <span class="list-item-name">Eigene Strecke…</span>
@@ -234,22 +250,20 @@ const ScreenWizard = (() => {
               <input class="field-input" id="eigene-km" value="${state.eigeneStrecke ? _esc(state.streckeKm || '') : ''}" placeholder="z.B. 4.200" type="number" step="0.001">
             </div>
           </div>
+          <button class="btn btn-primary btn-full" id="wizard-next-3">Setup erfassen</button>
         </div>
-
         <div style="height:20px"></div>
-        <button class="btn btn-primary btn-full" id="wizard-next-3" ${state.strecke || state.eigeneStrecke ? '' : 'disabled'} style="opacity:${state.strecke || state.eigeneStrecke ? 1 : 0.4}">
-          Setup erfassen
-        </button>
       </div>`;
 
     document.getElementById('wizard-back').addEventListener('click', () => { state.step = 2; render(); });
 
+    // Antippen wählt die Strecke und öffnet direkt das Setup
     el.querySelectorAll('[data-select-track]').forEach(item => {
       item.addEventListener('click', () => {
         state.strecke = item.dataset.selectTrack;
         state.streckeKm = item.dataset.km;
         state.eigeneStrecke = false;
-        _renderStep3();
+        _goToSetup();
       });
     });
 
@@ -270,9 +284,20 @@ const ScreenWizard = (() => {
         state.streckeKm = km;
       }
       if (!state.strecke) return;
-      ScreenSetup.startWithWizardState(state);
-      App.navigate('setup');
+      _goToSetup();
     });
+  }
+
+  function _trackItem(t) {
+    const active = state.strecke === t.name && !state.eigeneStrecke;
+    return `
+      <div class="list-item ${active ? 'active' : ''}" data-select-track="${_esc(t.name)}" data-km="${_esc(t.km)}">
+        <span class="list-item-name">${_esc(t.name)}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          ${t.km ? `<span class="list-item-meta">${_esc(t.km)} km</span>` : ''}
+          ${_chevron(active)}
+        </span>
+      </div>`;
   }
 
   function _esc(str) {

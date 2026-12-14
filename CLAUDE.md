@@ -18,16 +18,16 @@ TrackdayManager.html      ← App-Shell: nur HTML-Gerüst, lädt CSS + JS extern
 css/
   app.css                 ← Komplettes Dark-Theme Design-System
 js/
-  utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Chart-Gruppen, Kategorien)
+  utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Bestzeiten je Gruppe, Chart-Gruppen, Kategorien, Filter, Texte)
   data.js                 ← Datenschicht: localStorage, CRUD, Migration, Export/Import
   screen-fahrzeuge.js     ← Motorrad-Verwaltung (CRUD mit Inline-Edit)
-  screen-wizard.js        ← 3-Step Wizard: Motorrad → Bedingungen → Strecke
+  screen-wizard.js        ← Wizard: Motorrad (nur bei mehreren) → Bedingungen → Strecke; Antippen geht direkt weiter
   screen-setup.js         ← Setup-Erfassung (Fahrwerk, Reifen, Elektronik) + Edit-Modus
   screen-zeiten.js        ← Sessions-Übersicht, Charts, Filter, Session löschen/bearbeiten
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate), Bottom-Nav, DOMContentLoaded-Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v7)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v8)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -80,9 +80,23 @@ sessions[]  → id, vehicleId, datum, uhrzeit, strecke, streckeKm, bedingung,
                bestzeit, notiz
 events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in localStorage)
 ```
+Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht liegen getrennt unter
+`trackday_filter` (`loadFilterPrefs`/`saveFilterPrefs` in data.js) und gehören nicht zum Export.
+
+## Screen: Wizard (screen-wizard.js)
+- Nur ein Motorrad → Schritt 1 entfällt (2 Punkte statt 3), Zurück aus Schritt 2 führt zu Motorräder
+- Motorrad bzw. Strecke antippen geht direkt weiter (kein „Weiter“-Button), Strecke öffnet sofort das Setup
+- „Zuletzt gefahren“: bis zu 3 Strecken des Motorrads, neueste zuerst, auch eigene Strecken (`recentTracks()` in utils.js)
+- Datum in Ortszeit über `localDateString()` (nicht `toISOString()`, das wäre UTC)
 
 ## Screen: Sessions (screen-zeiten.js)
 - Umbenennung: früher "Zeiten", jetzt "Sessions" (Nav-Label + Screen-Titel)
+- **Bestzeiten** sind nur vergleichbar bei gleichem Motorrad + Strecke + Bedingung (`bestTimeKey()` in utils.js).
+  „★ Best“ und der Abstand (+x s) in der Liste kommen aus `buildBestTimes()` / `bestTimeDelta()` über alle Sessions.
+  Oben: eine Strecke → große Bestzeit (trocken, darunter nass); mehrere → Tabelle je Strecke (`buildBestOverview()`),
+  Zeile antippen filtert auf Motorrad + Strecke
+- **Filter** werden gemerkt und beim Öffnen mit `resolveFilters()` geprüft; nur ein Motorrad → automatisch gewählt.
+  Bedingung (Alle/Trocken/Nass) steht in einer eigenen Zeile der Filter-Bar
 - **Chart-Gruppen** (`buildChartGroups()` in utils.js, aufgerufen in `_renderContent`):
   - Motorrad + Strecke gefiltert → genau eine Gruppe (nur diese Strecke, ohne Überschrift)
   - Nur Motorrad gefiltert → automatisch eine Gruppe pro Strecke mit ≥ 2 Sessions,
@@ -124,7 +138,7 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v7` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v8` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 

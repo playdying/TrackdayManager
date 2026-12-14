@@ -6,11 +6,15 @@ const app = loadScripts(['js/utils.js']);
 const {
   parseTime, formatTime, formatBestzeitInput,
   getRawValue, getNumericValue,
-  compareSessionDateTime, buildCategoryScale, buildChartGroups, buildNumericAxis
+  compareSessionDateTime, buildCategoryScale, buildChartGroups, buildNumericAxis,
+  bestTimeKey, buildBestTimes, bestTimeDelta, buildBestOverview,
+  recentTracks, localDateString, resolveFilters, countLabel
 } = Object.fromEntries([
   'parseTime', 'formatTime', 'formatBestzeitInput',
   'getRawValue', 'getNumericValue',
-  'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups', 'buildNumericAxis'
+  'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups', 'buildNumericAxis',
+  'bestTimeKey', 'buildBestTimes', 'bestTimeDelta', 'buildBestOverview',
+  'recentTracks', 'localDateString', 'resolveFilters', 'countLabel'
 ].map(name => [name, app.get(name)]));
 
 describe('parseTime', () => {
@@ -209,5 +213,140 @@ describe('buildChartGroups', () => {
   it('ignoriert Sessions ohne Strecke', () => {
     const groups = plain(buildChartGroups(sessions, 'v1', ''));
     assert.ok(!groups.some(g => g.track === ''));
+  });
+});
+
+// Beispieldaten wie beim UX-Test: eine Suzuki auf zwei Strecken, trocken und nass, dazu ein zweites Motorrad
+const lap = (id, strecke, bedingung, bestzeit, extra = {}) =>
+  ({ id, vehicleId: 'gsxr', strecke, bedingung, bestzeit, datum: '2026-05-01', uhrzeit: '10:00', ...extra });
+const laps = [
+  lap('o1', 'Oschersleben', 'trocken', '1:44.512'),
+  lap('o2', 'Oschersleben', 'trocken', '1:42.870'),
+  lap('o3', 'Oschersleben', 'nass', '1:58.904'),
+  lap('a1', 'Assen IDM Kurs', 'trocken', '1:52.340'),
+  lap('a2', 'Assen IDM Kurs', 'trocken', '1:51.102'),
+  lap('a3', 'Assen IDM Kurs', 'nass', '2:08.771'),
+  lap('r6', 'Oschersleben', 'trocken', '1:40.000', { vehicleId: 'r6' })
+];
+
+describe('Bestzeiten je Motorrad, Strecke und Bedingung', () => {
+  const best = buildBestTimes(laps);
+  const delta = id => bestTimeDelta(laps.find(s => s.id === id), best);
+
+  it('jede Strecke hat ihre eigene Bestzeit', () => {
+    assert.equal(delta('o2'), 0);
+    assert.equal(delta('a2'), 0, 'Assen-Bestzeit wird nicht mit Oschersleben verglichen');
+    assert.equal(delta('a1'), 1.238);
+  });
+
+  it('nass wird nur mit nass verglichen', () => {
+    assert.equal(delta('o3'), 0);
+    assert.equal(delta('a3'), 0);
+  });
+
+  it('ein anderes Motorrad zählt nicht als Bestzeit', () => {
+    assert.equal(delta('o1'), 1.642);
+    assert.equal(delta('r6'), 0);
+  });
+
+  it('Sessions ohne Bedingung (alte Daten) zählen als trocken', () => {
+    assert.equal(bestTimeKey({ vehicleId: 'v', strecke: 'Most' }), 'v|Most|trocken');
+  });
+
+  it('ohne gültige Zeit gibt es keinen Abstand', () => {
+    assert.equal(bestTimeDelta(lap('x', 'Most', 'trocken', ''), best), null);
+    assert.equal(bestTimeDelta(lap('y', 'Most', 'trocken', '1:30.000'), best), null);
+  });
+});
+
+describe('buildBestOverview (Bestzeiten-Übersicht oben in Sessions)', () => {
+  it('eine Zeile je Motorrad und Strecke mit trockener und nasser Bestzeit, alphabetisch', () => {
+    const rows = plain(buildBestOverview(laps.filter(s => s.vehicleId === 'gsxr')));
+    assert.deepEqual(rows.map(r => r.strecke), ['Assen IDM Kurs', 'Oschersleben']);
+    assert.equal(rows[1].trocken.id, 'o2');
+    assert.equal(rows[1].nass.id, 'o3');
+  });
+
+  it('verschiedene Motorräder auf derselben Strecke bekommen eigene Zeilen', () => {
+    const rows = plain(buildBestOverview(laps.filter(s => s.strecke === 'Oschersleben')));
+    assert.equal(rows.length, 2);
+    assert.deepEqual(rows.map(r => r.trocken.id), ['o2', 'r6']);
+  });
+
+  it('fehlt eine Bedingung, bleibt sie leer', () => {
+    const rows = buildBestOverview(laps.filter(s => s.bedingung === 'trocken' && s.vehicleId === 'gsxr'));
+    assert.ok(rows.every(r => r.nass === null));
+  });
+
+  it('ignoriert Sessions ohne Zeit oder Strecke', () => {
+    assert.deepEqual(plain(buildBestOverview([lap('x', 'Most', 'trocken', ''), lap('y', '', 'trocken', '1:30.000')])), []);
+  });
+});
+
+describe('recentTracks (zuletzt gefahrene Strecken im Wizard)', () => {
+  const s = (strecke, datum, vehicleId = 'v1', streckeKm = '') => ({ strecke, datum, uhrzeit: '10:00', vehicleId, streckeKm });
+  const sessions = [
+    s('Oschersleben', '2026-05-02', 'v1', '3.667'),
+    s('Assen IDM Kurs', '2026-06-20'),
+    s('Oschersleben', '2026-07-01', 'v1', '3.667'),
+    s('Bilster Berg', '2026-04-01', 'v1', '4.2'),
+    s('Most', '2026-08-01', 'v2')
+  ];
+
+  it('neueste zuerst, ohne Doppelte, nur das gewählte Motorrad', () => {
+    assert.deepEqual(plain(recentTracks(sessions, 'v1')).map(t => t.name), ['Oschersleben', 'Assen IDM Kurs', 'Bilster Berg']);
+  });
+
+  it('übernimmt die Länge, auch bei eigenen Strecken', () => {
+    assert.deepEqual(plain(recentTracks(sessions, 'v1'))[2], { name: 'Bilster Berg', km: '4.2' });
+  });
+
+  it('begrenzt die Anzahl', () => {
+    assert.equal(recentTracks(sessions, 'v1', 2).length, 2);
+  });
+
+  it('ohne Sessions keine Vorschläge', () => {
+    assert.deepEqual(plain(recentTracks(sessions, 'neu')), []);
+  });
+});
+
+describe('localDateString', () => {
+  it('nimmt das Datum in Ortszeit, auch kurz nach Mitternacht', () => {
+    assert.equal(localDateString(new Date(2026, 4, 3, 0, 30)), '2026-05-03');
+    assert.equal(localDateString(new Date(2026, 11, 31, 23, 59)), '2026-12-31');
+  });
+});
+
+describe('resolveFilters (gespeicherte Filter der Sessions-Ansicht)', () => {
+  const tracks = ['Oschersleben', 'Assen IDM Kurs'];
+
+  it('ein einziges Motorrad ist automatisch gewählt', () => {
+    assert.deepEqual(plain(resolveFilters({}, ['v1'], tracks)), { vehicle: 'v1', track: '', bedingung: 'alle' });
+  });
+
+  it('bei mehreren Motorrädern ohne gespeicherte Auswahl bleibt es bei allen', () => {
+    assert.equal(resolveFilters({}, ['v1', 'v2'], tracks).vehicle, '');
+  });
+
+  it('übernimmt gültige gespeicherte Filter', () => {
+    const saved = { vehicle: 'v2', track: 'Assen IDM Kurs', bedingung: 'nass' };
+    assert.deepEqual(plain(resolveFilters(saved, ['v1', 'v2'], tracks)), saved);
+  });
+
+  it('verwirft gelöschte Motorräder, unbekannte Strecken und ungültige Bedingungen', () => {
+    const saved = { vehicle: 'weg', track: 'Spa', bedingung: 'matsch' };
+    assert.deepEqual(plain(resolveFilters(saved, ['v1', 'v2'], tracks)), { vehicle: '', track: '', bedingung: 'alle' });
+  });
+
+  it('kommt mit fehlenden gespeicherten Daten zurecht', () => {
+    assert.equal(resolveFilters(null, [], []).bedingung, 'alle');
+  });
+});
+
+describe('countLabel', () => {
+  it('Einzahl und Mehrzahl', () => {
+    assert.equal(countLabel(1, 'Motorrad', 'Motorräder'), '1 Motorrad');
+    assert.equal(countLabel(2, 'Motorrad', 'Motorräder'), '2 Motorräder');
+    assert.equal(countLabel(0, 'Session', 'Sessions'), '0 Sessions');
   });
 });

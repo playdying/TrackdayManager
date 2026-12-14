@@ -575,6 +575,81 @@ textarea.field-input {
   line-height: 1;
 }
 
+.bestzeit-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 4px;
+}
+
+.bestzeit-other {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+.bestzeit-other strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--rain);
+}
+
+/* Mehrere Strecken: eine Zeile je Strecke */
+.bestzeit-overview {
+  display: block;
+  padding: 8px 16px;
+}
+
+.best-row {
+  display: grid;
+  grid-template-columns: 1fr 88px 88px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  cursor: pointer;
+}
+
+.best-row-head {
+  border-top: none;
+  min-height: 0;
+  cursor: default;
+}
+
+.best-row-head .bestzeit-label { margin-bottom: 0; }
+
+.best-row-track {
+  font-weight: 600;
+  font-size: 15px;
+  display: flex;
+  flex-direction: column;
+}
+
+.best-row-track small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.best-row-time {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.best-row-time.trocken { color: var(--highlight); }
+.best-row-time.nass { color: var(--rain); }
+.best-row-time.empty { color: var(--text-muted); font-weight: 400; }
+
 .bestzeit-delta {
   font-family: var(--font-display);
   font-size: 16px;
@@ -608,6 +683,7 @@ textarea.field-input {
 /* ── Filter bar ── */
 .filter-bar {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 0 16px 10px;
   overflow-x: auto;
@@ -647,12 +723,10 @@ textarea.field-input {
   background: rgba(var(--accent-rgb),0.08);
 }
 
-.filter-divider {
-  width: 1px;
-  height: 20px;
-  background: var(--border);
-  flex-shrink: 0;
-  align-self: center;
+/* Bedingung (Alle / Trocken / Nass) in eigener Zeile, damit sie ohne Wischen sichtbar ist */
+.filter-break {
+  flex-basis: 100%;
+  height: 0;
 }
 
 /* ── Filter Bottom Sheet Options ── */
