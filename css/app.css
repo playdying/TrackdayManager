@@ -336,14 +336,16 @@ textarea.field-input {
 }
 
 /* −/+ Tasten für Klicks, Vorspannung, Reifendruck, TC */
+/* Feste Höhe für Feld und Tasten: Safari (iPad/iPhone) streckt Eingabefelder im Flex-Layout nicht mit */
 .stepper {
   display: flex;
   align-items: stretch;
+  height: 46px;
 }
 
 .stepper-btn {
   flex: 0 0 44px;
-  min-height: 46px;
+  height: 46px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   color: var(--text);
@@ -360,8 +362,9 @@ textarea.field-input {
 .field-input.stepper-input {
   flex: 1;
   min-width: 0;
+  height: 46px;
   border-radius: 0;
-  padding: 11px 2px;
+  padding: 0 2px;
   text-align: center;
   font-variant-numeric: tabular-nums;
   -moz-appearance: textfield;

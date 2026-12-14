@@ -27,7 +27,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v14)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v15)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -179,7 +179,7 @@ damit sich Sicherungen nicht überschreiben). Nach erfolgreichem Export wird das
 rot bei „Noch nie“ oder über 30 Tagen. Import mit „Ersetzen“ fragt ein zweites Mal nach (`App.confirmSheet`).
 
 ## Service Worker
-- Cache-Name: `trackday-v14` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v15` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 
 ## App-Version
 - Angezeigt in den Einstellungen, eine Stelle: `APP_VERSION` oben in `js/export-import.js` (aktuell 1.2)
@@ -213,6 +213,8 @@ Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur al
 - Motor Modus heißt intern `elektronik.tc_modus` (Datenfeld unverändert, nur Label geändert)
 - Motorrad-Felder `bremsen.bias` (Bremsbalance) und `getriebe.differential` werden nicht mehr angezeigt oder
   bearbeitet (Auto-Begriffe). Vorhandene Werte bleiben beim Speichern erhalten (`...v.bremsen` in `_saveEdit`)
+- Safari (iPhone/iPad) streckt `<input>` im Flex-Layout nicht auf die Höhe der Nachbarn (Chrome schon) →
+  in Zeilen mit Buttons (z.B. `.stepper`) feste gleiche `height` setzen. Im Vorschau-Browser fällt das nicht auf
 - Listen nach Datum immer mit `compareSessionDateTime()` sortieren, nie mit `new Date()` — alte Sessions ohne Uhrzeit
   ergeben sonst ein ungültiges Datum
 

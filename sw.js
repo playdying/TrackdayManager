@@ -1,4 +1,4 @@
-const CACHE = 'trackday-v14';
+const CACHE = 'trackday-v15';
 const ASSETS = [
   '/TrackdayManager/TrackdayManager.html',
   '/TrackdayManager/manifest.json',
