@@ -29,9 +29,9 @@ const ScreenFahrzeuge = (() => {
     if (!vehicles.length) {
       list.innerHTML = `
         <div class="empty-state">
-          <svg class="empty-state-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
-            <circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/>
-            <path d="M8 17.5h7M2 10l2-5h10l4 5H2z"/><path d="M14 5l2 5"/>
+          <svg class="empty-state-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="16.8" r="3.4"/><circle cx="19" cy="16.8" r="3.4"/>
+            <path d="M1.8 10.2l6.2 1.4L11 9h3.5L18 7l1.6 4.4-3 3.4H10.2L8 11.6"/><path d="M5 16.8l5.2-2"/><path d="M18.6 13.2L19 16.8"/>
           </svg>
           <p class="empty-state-title">Noch kein Motorrad</p>
           <p class="empty-state-text">Tippe auf „+ Hinzufügen" um dein erstes Motorrad anzulegen.</p>
