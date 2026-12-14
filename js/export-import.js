@@ -6,6 +6,7 @@ const ScreenEinstellungen = (() => {
     const el = document.getElementById('screen-einstellungen');
     const vehicles = getVehicles();
     const sessions = getSessions();
+    const backup = _backupStatus(sessions.length);
 
     el.innerHTML = `
       <div class="screen-header">
@@ -25,8 +26,9 @@ const ScreenEinstellungen = (() => {
           <div class="settings-item-label">
             <span class="settings-item-title">Export</span>
             <span class="settings-item-desc">
-              ${countLabel(vehicles.length, 'Motorrad', 'Motorräder')} · ${countLabel(sessions.length, 'Session', 'Sessions')} exportieren
+              ${countLabel(vehicles.length, 'Motorrad', 'Motorräder')} · ${countLabel(sessions.length, 'Session', 'Sessions')} sichern
             </span>
+            <span class="settings-item-desc ${backup.overdue ? 'backup-overdue' : ''}">${backup.text}</span>
           </div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1.8">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -80,8 +82,24 @@ const ScreenEinstellungen = (() => {
     document.getElementById('import-file-input').addEventListener('change', _onFileSelected);
   }
 
+  // Daten liegen nur auf dem Gerät → zeigen, wann zuletzt gesichert wurde; rot ab 30 Tagen oder nie
+  function _backupStatus(sessionCount) {
+    const age = backupAgeDays(getLastExport());
+    const text = age === null ? 'Noch nie gesichert'
+      : age === 0 ? 'Zuletzt heute gesichert'
+      : age === 1 ? 'Zuletzt gestern gesichert'
+      : `Zuletzt vor ${age} Tagen gesichert`;
+    return { text, overdue: sessionCount > 0 && (age === null || age > 30) };
+  }
+
+  function _exportDone(message) {
+    setLastExport();
+    render();
+    App.toast(message);
+  }
+
   function _showExportModal() {
-    const defaultName = 'TrackManager';
+    const defaultName = exportFileName();
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.innerHTML = `
@@ -90,8 +108,8 @@ const ScreenEinstellungen = (() => {
         <div class="modal-title">Export</div>
         <div class="field-group">
           <label class="field-label">Dateiname</label>
-          <input class="field-input" id="export-filename" value="${defaultName}" placeholder="TrackManager">
-          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">.json wird automatisch angehängt</div>
+          <input class="field-input" id="export-filename" value="${defaultName}" placeholder="${defaultName}">
+          <div class="field-hint">.json wird automatisch angehängt</div>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-ghost" id="export-cancel" style="flex:1">Abbrechen</button>
@@ -139,7 +157,7 @@ const ScreenEinstellungen = (() => {
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        _showSuccess(`"${fullName}" wurde gespeichert.`);
+        _exportDone(`„${fullName}“ gespeichert`);
         return;
       } catch (e) {
         if (e.name === 'AbortError') return;
@@ -153,6 +171,7 @@ const ScreenEinstellungen = (() => {
         try {
           // Kein title/text mitgeben — iOS speichert diese sonst als zusätzliche Textdatei
           await navigator.share({ files: [file] });
+          _exportDone('Sicherung erstellt');
           return;
         } catch (e) {
           if (e.name === 'AbortError') return;
@@ -169,7 +188,7 @@ const ScreenEinstellungen = (() => {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    _showSuccess(`"${fullName}" wird heruntergeladen.`);
+    _exportDone(`„${fullName}“ wird heruntergeladen`);
   }
 
   function _onFileSelected(e) {
@@ -224,15 +243,23 @@ const ScreenEinstellungen = (() => {
     overlay.querySelector('#import-merge').addEventListener('click', () => {
       applyImport(data, 'merge');
       overlay.remove();
-      _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} zusammengeführt.`);
       render();
+      _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} zusammengeführt.`);
     });
 
+    // Ersetzen löscht alle vorhandenen Daten → zweite Rückfrage
     overlay.querySelector('#import-replace').addEventListener('click', () => {
-      applyImport(data, 'replace');
       overlay.remove();
-      _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} geladen.`);
-      render();
+      App.confirmSheet({
+        title: 'Alle Daten ersetzen?',
+        text: `${countLabel(existingV, 'Motorrad', 'Motorräder')} und ${countLabel(existingS, 'Session', 'Sessions')} auf diesem Gerät werden durch die Datei ersetzt. Das lässt sich nicht rückgängig machen. Sichere vorher, falls du sie noch brauchst.`,
+        confirmLabel: 'Ersetzen',
+        cancelLabel: 'Abbrechen'
+      }, () => {
+        applyImport(data, 'replace');
+        render();
+        _showSuccess(`Import abgeschlossen: ${countLabel(vCount, 'Motorrad', 'Motorräder')}, ${countLabel(sCount, 'Session', 'Sessions')} geladen.`);
+      });
     });
   }
 

@@ -55,6 +55,14 @@ const App = (() => {
       </button>`;
   }
 
+  // Symbole für die Bedingung (statt Emoji ☀ 🌧, die je nach Gerät anders aussehen)
+  function conditionIcon(bedingung, size = 15) {
+    const attrs = `width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="cond-icon"`;
+    return bedingung === 'nass'
+      ? `<svg ${attrs}><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="8" y1="19" x2="8" y2="21"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="16" y1="19" x2="16" y2="21"/></svg>`
+      : `<svg ${attrs}><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+  }
+
   // Kurze Bestätigung über der unteren Leiste, z.B. „Session gespeichert“
   function toast(message, { highlight = false } = {}) {
     let el = document.getElementById('toast');
@@ -132,7 +140,7 @@ const App = (() => {
     navigate('fahrzeuge');
   }
 
-  return { navigate, back, init, settingsButton, toast, confirmSheet };
+  return { navigate, back, init, settingsButton, conditionIcon, toast, confirmSheet };
 })();
 
 // Boot

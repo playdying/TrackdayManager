@@ -10,8 +10,10 @@ const {
   bestTimeKey, buildBestTimes, bestTimeDelta, buildBestOverview,
   recentTracks, localDateString, resolveFilters, countLabel,
   stepValue, valueChanged,
-  niceAxis, buildTimeAxis, formatTimeTick, chartConditions, nearestIndex
+  niceAxis, buildTimeAxis, formatTimeTick, chartConditions, nearestIndex,
+  formatDecimal, backupAgeDays, exportFileName
 } = Object.fromEntries([
+  'formatDecimal', 'backupAgeDays', 'exportFileName',
   'stepValue', 'valueChanged',
   'niceAxis', 'buildTimeAxis', 'formatTimeTick', 'chartConditions', 'nearestIndex',
   'parseTime', 'formatTime', 'formatBestzeitInput',
@@ -493,6 +495,57 @@ describe('valueChanged (Änderung zur letzten Session)', () => {
   it('beide leer oder gleicher Text ist keine Änderung', () => {
     assert.equal(valueChanged('', undefined), false);
     assert.equal(valueChanged(' Pirelli ', 'Pirelli'), false);
+  });
+});
+
+describe('formatDecimal (Komma statt Punkt in der Anzeige)', () => {
+  it('Streckenlänge und Reifendruck mit Komma', () => {
+    assert.equal(formatDecimal('4.555'), '4,555');
+    assert.equal(formatDecimal(2.1), '2,1');
+    assert.equal(formatDecimal('2.10'), '2,1');
+  });
+
+  it('ganze Zahlen ohne Komma', () => {
+    assert.equal(formatDecimal(12), '12');
+    assert.equal(formatDecimal('318'), '318');
+    assert.equal(formatDecimal(0), '0');
+  });
+
+  it('rundet auf die gewünschten Stellen', () => {
+    assert.equal(formatDecimal(43 / 16, 3), '2,688');
+    assert.equal(formatDecimal(2.2549, 2), '2,25');
+  });
+
+  it('leere Werte bleiben leer, Text bleibt Text', () => {
+    assert.equal(formatDecimal(''), '');
+    assert.equal(formatDecimal(null), '');
+    assert.equal(formatDecimal('5W'), '5W');
+    assert.equal(formatDecimal('Motul'), 'Motul');
+  });
+
+  it('versteht schon vorhandenes Komma', () => {
+    assert.equal(formatDecimal('2,3'), '2,3');
+  });
+});
+
+describe('backupAgeDays (Letzte Sicherung)', () => {
+  const now = new Date(2026, 11, 14, 10, 0);
+
+  it('noch nie gesichert → null', () => {
+    assert.equal(backupAgeDays(null, now), null);
+    assert.equal(backupAgeDays('kaputt', now), null);
+  });
+
+  it('zählt Kalendertage', () => {
+    assert.equal(backupAgeDays(new Date(2026, 11, 14, 8, 0).toISOString(), now), 0);
+    assert.equal(backupAgeDays(new Date(2026, 11, 13, 23, 0).toISOString(), now), 1);
+    assert.equal(backupAgeDays(new Date(2026, 10, 14, 10, 0).toISOString(), now), 30);
+  });
+});
+
+describe('exportFileName', () => {
+  it('enthält das Datum, damit sich Sicherungen nicht überschreiben', () => {
+    assert.equal(exportFileName(new Date(2026, 11, 14)), 'Trackday-2026-12-14');
   });
 });
 

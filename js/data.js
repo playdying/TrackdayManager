@@ -271,6 +271,18 @@ function saveFilterPrefs(prefs) {
   }));
 }
 
+// ── Letzte Sicherung (eigener Schlüssel, gehört nicht zum Export) ──
+
+const LAST_EXPORT_KEY = 'trackday_last_export';
+
+function getLastExport() {
+  return localStorage.getItem(LAST_EXPORT_KEY) || null;
+}
+
+function setLastExport(iso = new Date().toISOString()) {
+  localStorage.setItem(LAST_EXPORT_KEY, iso);
+}
+
 // ── Export ──
 
 function getExportPayload() {

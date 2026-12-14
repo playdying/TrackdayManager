@@ -71,7 +71,8 @@ const ScreenSetup = (() => {
         </button>
         <div style="text-align:center">
           <div style="font-family:var(--font-display);font-size:15px;font-weight:700">${_esc(vehicle.name)}</div>
-          <div style="font-size:11px;color:var(--text-muted)">${_editSession ? 'Session bearbeiten' : _esc(_wizardState.strecke) + ' · ' + (_wizardState.bedingung === 'nass' ? '🌧 Nass' : '☀ Trocken')}</div>
+          <div class="setup-subtitle">${_editSession ? 'Session bearbeiten'
+            : `${_esc(_wizardState.strecke)} · ${App.conditionIcon(_wizardState.bedingung, 13)} ${_wizardState.bedingung === 'nass' ? 'Nass' : 'Trocken'}`}</div>
         </div>
         <div style="width:44px"></div>
       </div>
@@ -130,8 +131,8 @@ const ScreenSetup = (() => {
             <div class="field-group">
               <label class="field-label">Bedingung</label>
               <select class="field-input" id="edit-bedingung">
-                <option value="trocken" ${(_editSession.bedingung || 'trocken') === 'trocken' ? 'selected' : ''}>☀ Trocken</option>
-                <option value="nass" ${(_editSession.bedingung || '') === 'nass' ? 'selected' : ''}>🌧 Nass</option>
+                <option value="trocken" ${(_editSession.bedingung || 'trocken') === 'trocken' ? 'selected' : ''}>Trocken</option>
+                <option value="nass" ${(_editSession.bedingung || '') === 'nass' ? 'selected' : ''}>Nass</option>
               </select>
             </div>
             <div class="field-row">
@@ -186,7 +187,7 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Öltyp</label>
-                <input class="field-input" type="number" step="0.01" id="gabel-oeltyp" value="${pre.gabel?.oeltyp ?? ''}" placeholder="z.B. 5">
+                <input class="field-input" id="gabel-oeltyp" value="${_esc(pre.gabel?.oeltyp ?? '')}" placeholder="z.B. 5W">
               </div>
               <div class="field-group">
                 <label class="field-label">Öllevel (mm)</label>
@@ -479,7 +480,7 @@ const ScreenSetup = (() => {
       const group = input.closest('.field-group');
       const hint = document.createElement('div');
       hint.className = 'field-prev';
-      hint.textContent = `vorher: ${prev === '' ? 'leer' : prev}`;
+      hint.textContent = `vorher: ${prev === '' ? 'leer' : formatDecimal(prev)}`;
       group.appendChild(hint);
       const update = () => {
         const changed = valueChanged(input.value, prev);
@@ -497,7 +498,7 @@ const ScreenSetup = (() => {
     const el = document.getElementById('sek-ratio');
     if (!el) return;
     el.textContent = (ritzel > 0 && kettenrad > 0)
-      ? (kettenrad / ritzel).toFixed(3)
+      ? formatDecimal(kettenrad / ritzel, 3)
       : '—';
   }
 
@@ -523,7 +524,7 @@ const ScreenSetup = (() => {
         federvorspannung: n('gabel-federvsp'),
         druckstufe_klicks: n('gabel-druck'),
         zugstufe_klicks: n('gabel-zug'),
-        oeltyp: n('gabel-oeltyp'),
+        oeltyp: g('gabel-oeltyp'),
         oelstand_mm: n('gabel-oelstand')
       },
       elektronik: {

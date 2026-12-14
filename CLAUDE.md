@@ -27,7 +27,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v12)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v13)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -71,7 +71,7 @@ Neue JS-Dateien immer auch in `sw.js` (ASSETS) eintragen und die Cache-Version e
 vehicles[]  → id, name, year, motor, fahrwerk, bremsen, getriebe, gewicht, umbauten, notizen
 sessions[]  → id, vehicleId, datum, uhrzeit, strecke, streckeKm, bedingung,
                temperatur{luft, asphalt},
-               gabel{negativfederweg_mm, durchstreckung_mm, federvorspannung, druckstufe_klicks, zugstufe_klicks, oeltyp, oelstand_mm},
+               gabel{negativfederweg_mm, durchstreckung_mm, federvorspannung, druckstufe_klicks, zugstufe_klicks, oeltyp (Text, alt Zahl), oelstand_mm},
                federbein{negativfederweg_mm, hoehe_mm, messpunkt, federvorspannung, druckstufe_klicks, zugstufe_klicks},
                sekundaer{ritzel, kettenrad, kettenlaenge},
                reifen{vorne{hersteller, modell, compound, druck}, hinten{...}},
@@ -163,6 +163,7 @@ und gehören nicht zum Export.
 | Negativfederweg, Durchstreckung, Höhe, Öllevel (mm) | 0.01 | float |
 | Temperaturen (Luft, Asphalt) | 0.01 | float |
 | Motor Modus (tc_modus) | — | Text (A, B, C, Sport…) |
+| Öltyp (gabel.oeltyp) | — | Text (z.B. 5W, Motul 7.5W); alte Sessions haben hier eine Zahl |
 | Gasgriff Rolle (gasgriff_rolle) | — | Dropdown: 35, 40, 45, RR, 50 (RR liegt zwischen 45 und 50) |
 | Bestzeit | — | `inputmode="numeric"` + Auto-Formatierung in `formatBestzeitInput()` (utils.js): nur Ziffern tippen, von rechts interpretiert (3 = ms, 2 = s, Rest = min), z.B. 204381 → 2:04.381; blur füllt auf volles M:SS.mmm auf |
 
@@ -172,10 +173,13 @@ und gehören nicht zum Export.
 2. **`navigator.share` mit File** — iOS Safari: Share-Sheet → „In Dateien sichern"
 3. **Fallback Download-Link** — alle anderen Browser
 
-Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
+Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `Trackday-JJJJ-MM-TT` aus `exportFileName()`,
+damit sich Sicherungen nicht überschreiben). Nach erfolgreichem Export wird das Datum mit `setLastExport()` gemerkt
+(eigener Schlüssel `trackday_last_export`). Die Einstellungen zeigen „Zuletzt vor X Tagen gesichert“ (`backupAgeDays()`),
+rot bei „Noch nie“ oder über 30 Tagen. Import mit „Ersetzen“ fragt ein zweites Mal nach (`App.confirmSheet`).
 
 ## Service Worker
-- Cache-Name: `trackday-v12` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v13` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 
@@ -184,6 +188,10 @@ Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur al
 - `--accent` Suzuki-Blau #2b9ce8 — Buttons, aktive Navigation/Filter, Graphenlinien (Text auf Blau dunkel, Icons weiß)
 - `--highlight` Neongelb #e4f73a — alles rund um Bestzeit (Wert, „★ Best“, bester Punkt im Chart, Badge „trocken“)
 - `--secondary` Curb-Rot, `--danger` Warnungen/Löschen, `--rain` Badge „nass“
+- Abstand zur Bestzeit (+x s) in der Liste grau (`--text-muted`), nicht rot — langsamer ist kein Fehler
+- Bedingung als gezeichnetes Symbol (`App.conditionIcon()`), keine Emojis ☀ 🌧
+- Zahlen in der Anzeige mit Komma über `formatDecimal()` (4,555 km, 2,1 bar). Rundenzeiten und Abstände bleiben
+  mit Punkt (1:42.870, +1.642 s), wie auf Zeitnahme-Monitoren. Eingabefelder sind unverändert
 - Hintergrund Blauschwarz #070b13 (auch `theme_color` in manifest.json und `<meta theme-color>`)
 - Zu jeder Farbe gibt es `--*-rgb` für `rgba(var(--accent-rgb), 0.1)`
 - Canvas-Charts lesen die Farben zur Laufzeit über `_chartColors()` in screen-zeiten.js — keine festen Hex-Werte im JS
@@ -199,6 +207,10 @@ Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur al
 - Custom Bottom-Sheet Dropdowns statt native `<select>` für Filter
 - `toY`: langsamere Zeiten oben, schnellere unten (Linie geht runter = Verbesserung)
 - Motor Modus heißt intern `elektronik.tc_modus` (Datenfeld unverändert, nur Label geändert)
+- Motorrad-Felder `bremsen.bias` (Bremsbalance) und `getriebe.differential` werden nicht mehr angezeigt oder
+  bearbeitet (Auto-Begriffe). Vorhandene Werte bleiben beim Speichern erhalten (`...v.bremsen` in `_saveEdit`)
+- Listen nach Datum immer mit `compareSessionDateTime()` sortieren, nie mit `new Date()` — alte Sessions ohne Uhrzeit
+  ergeben sonst ein ungültiges Datum
 
 ## Bekannte Eigenheiten
 - `_attachCardEvents()` nur in `render()` aufrufen, NICHT in `_renderList()` (sonst doppelte Listener → Toggle funktioniert nicht)

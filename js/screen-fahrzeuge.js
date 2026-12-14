@@ -93,12 +93,10 @@ const ScreenFahrzeuge = (() => {
             ['Beläge vorne', v.bremsen?.belaege_vorne],
             ['Beläge hinten', v.bremsen?.belaege_hinten],
             ['Scheibe vorne', v.bremsen?.scheibe_vorne],
-            ['Scheibe hinten', v.bremsen?.scheibe_hinten],
-            ['Bias', v.bremsen?.bias]
+            ['Scheibe hinten', v.bremsen?.scheibe_hinten]
           ])}
           ${_buildSection('Getriebe', [
-            ['Übersetzung', v.getriebe?.uebersetzung],
-            ['Differential', v.getriebe?.differential]
+            ['Übersetzung', v.getriebe?.uebersetzung]
           ])}
           ${_buildSection('Gewicht', [
             ['Leergewicht', v.gewicht?.leergewicht],
@@ -204,8 +202,6 @@ const ScreenFahrzeuge = (() => {
             <div class="field-group"><label class="field-label">Scheibe hinten</label>
               <input class="field-input" id="edit-br-sh-${v.id}" value="${_esc(v.bremsen?.scheibe_hinten)}" placeholder="220 mm"></div>
           </div>
-          <div class="field-group"><label class="field-label">Bremsbalance</label>
-            <input class="field-input" id="edit-br-bias-${v.id}" value="${_esc(v.bremsen?.bias)}" placeholder="70/30"></div>
 
           <div class="section-title">Gewicht</div>
           <div class="field-row">
@@ -377,12 +373,13 @@ const ScreenFahrzeuge = (() => {
         federn_vorne: g(`edit-fw-fv-${id}`),
         federn_hinten: g(`edit-fw-fh-${id}`)
       },
+      // Bremsbalance (bias) wird nicht mehr angezeigt, ein alter Wert bleibt aber erhalten
       bremsen: {
+        ...v.bremsen,
         belaege_vorne: g(`edit-br-bv-${id}`),
         belaege_hinten: g(`edit-br-bh-${id}`),
         scheibe_vorne: g(`edit-br-sv-${id}`),
-        scheibe_hinten: g(`edit-br-sh-${id}`),
-        bias: g(`edit-br-bias-${id}`)
+        scheibe_hinten: g(`edit-br-sh-${id}`)
       },
       gewicht: {
         leergewicht: g(`edit-gew-leer-${id}`),

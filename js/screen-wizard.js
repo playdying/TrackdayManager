@@ -294,7 +294,7 @@ const ScreenWizard = (() => {
       <div class="list-item ${active ? 'active' : ''}" data-select-track="${_esc(t.name)}" data-km="${_esc(t.km)}">
         <span class="list-item-name">${_esc(t.name)}</span>
         <span style="display:flex;align-items:center;gap:8px">
-          ${t.km ? `<span class="list-item-meta">${_esc(t.km)} km</span>` : ''}
+          ${t.km ? `<span class="list-item-meta">${_esc(formatDecimal(t.km))} km</span>` : ''}
           ${_chevron(active)}
         </span>
       </div>`;

@@ -212,6 +212,31 @@ describe('Import: Daten übernehmen (applyImport)', () => {
   });
 });
 
+describe('Letzte Sicherung merken', () => {
+  it('ist anfangs leer und bleibt nach Neustart erhalten', () => {
+    const storage = createLocalStorage();
+    assert.equal(freshApp(storage).get('getLastExport()'), null);
+    freshApp(storage).get('setLastExport')('2026-12-14T10:00:00.000Z');
+    assert.equal(freshApp(storage).get('getLastExport()'), '2026-12-14T10:00:00.000Z');
+  });
+
+  it('liegt getrennt von den Daten', () => {
+    const storage = createLocalStorage();
+    freshApp(storage).get('setLastExport')();
+    assert.equal(storage.getItem(STORAGE_KEY), null);
+  });
+});
+
+describe('Öltyp als Text', () => {
+  it('Text wie „5W“ bleibt erhalten, alte Zahlenwerte auch', () => {
+    const app = freshApp();
+    const neu = app.get('addSession')({ vehicleId: 'v1', gabel: { oeltyp: 'Motul 5W' } });
+    const alt = app.get('addSession')({ vehicleId: 'v1', gabel: { oeltyp: 5 } });
+    assert.equal(neu.gabel.oeltyp, 'Motul 5W');
+    assert.equal(alt.gabel.oeltyp, 5);
+  });
+});
+
 describe('getLastSessionForVehicle (Vorlage fürs Setup)', () => {
   const setup = sessions => {
     const app = freshApp();

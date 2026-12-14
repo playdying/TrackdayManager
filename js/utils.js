@@ -261,6 +261,30 @@ function valueChanged(current, previous) {
 
 // ── Texte ──
 
+// Zahl für die Anzeige mit deutschem Komma: 4.555 → '4,555', 2.10 → '2,1'. Leer/ungültig → ''.
+// Rundenzeiten (1:42.870) bleiben bewusst mit Punkt, wie auf Zeitnahme-Monitoren.
+function formatDecimal(value, maxDecimals = 3) {
+  if (value === '' || value === null || value === undefined) return '';
+  const text = String(value).trim();
+  const n = typeof value === 'number' ? value : (text === '' ? NaN : Number(text.replace(',', '.')));
+  if (isNaN(n)) return text; // Text wie „Motul 5W“ unverändert
+  return String(parseFloat(n.toFixed(maxDecimals))).replace('.', ',');
+}
+
+// Tage seit der letzten Sicherung (Export), null wenn noch nie gesichert.
+function backupAgeDays(lastIso, now = new Date()) {
+  if (!lastIso) return null;
+  const last = new Date(lastIso);
+  if (isNaN(last)) return null;
+  const day = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.max(0, Math.round((day(now) - day(last)) / 86400000));
+}
+
+// Vorschlag für den Export-Dateinamen mit Datum, damit sich Sicherungen nicht überschreiben
+function exportFileName(date = new Date()) {
+  return `Trackday-${localDateString(date)}`;
+}
+
 // Anzahl mit passendem Wort: countLabel(1, 'Motorrad', 'Motorräder') → '1 Motorrad'
 function countLabel(n, singular, pluralForm) {
   return `${n} ${n === 1 ? singular : pluralForm}`;

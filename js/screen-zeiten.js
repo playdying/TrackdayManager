@@ -94,8 +94,8 @@ const ScreenZeiten = (() => {
       </button>
       <div class="filter-break"></div>
       <button class="filter-chip ${_filterBedingung === 'alle' ? 'active' : ''}" data-cond="alle">Alle</button>
-      <button class="filter-chip ${_filterBedingung === 'trocken' ? 'active' : ''}" data-cond="trocken">☀ Trocken</button>
-      <button class="filter-chip ${_filterBedingung === 'nass' ? 'active' : ''}" data-cond="nass">🌧 Nass</button>
+      <button class="filter-chip ${_filterBedingung === 'trocken' ? 'active' : ''}" data-cond="trocken">${App.conditionIcon('trocken')} Trocken</button>
+      <button class="filter-chip ${_filterBedingung === 'nass' ? 'active' : ''}" data-cond="nass">${App.conditionIcon('nass')} Nass</button>
     `;
 
     document.getElementById('filter-vehicle-btn').addEventListener('click', () => {
@@ -189,11 +189,8 @@ const ScreenZeiten = (() => {
       return true;
     });
 
-    filtered = filtered.sort((a, b) => {
-      const da = new Date(a.datum + 'T' + (a.uhrzeit || '00:00'));
-      const db = new Date(b.datum + 'T' + (b.uhrzeit || '00:00'));
-      return da - db;
-    });
+    // String-Vergleich statt new Date(): Sessions ohne Uhrzeit (alte Daten) ergäben sonst ein ungültiges Datum
+    filtered = filtered.sort(compareSessionDateTime);
 
     // Bestzeit und Abstand je Motorrad + Strecke + Bedingung, unabhängig vom Filter
     const bestTimes = buildBestTimes(allSessions);
@@ -202,10 +199,7 @@ const ScreenZeiten = (() => {
     // filtered ist nach Datum aufsteigend sortiert → Sessions jeder Gruppe auch
     const chartGroups = buildChartGroups(filtered, _filterVehicle, _filterTrack);
 
-    const _dateOf = x => new Date((x.datum || '') + 'T' + (x.uhrzeit || ''));
-    const timelineItems = filtered
-      .slice()
-      .sort((a, b) => _dateOf(b) - _dateOf(a));
+    const timelineItems = filtered.slice().sort((a, b) => compareSessionDateTime(b, a));
 
     // Drei Bereiche: Handy untereinander (Bestzeiten, Graphen, Liste),
     // ab Tablet-Breite links Bestzeiten + Liste, rechts die Graphen (Raster in app.css)
@@ -493,10 +487,10 @@ const ScreenZeiten = (() => {
         .filter(s => getNumericValue(s, current.key) !== null)
         .map(s => ({ idx: sessions.indexOf(s), value: getNumericValue(s, current.key), session: s }));
       axis = buildNumericAxis(points.map(p => p.value), current.integer || false);
-      fmtY = v => (Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString()) + unit;
+      fmtY = v => formatDecimal(v, 2) + unit;
       labelOf = s => {
         const v = getNumericValue(s, current.key);
-        return v === null ? '—' : `${parseFloat(v.toFixed(2))}${unit}`;
+        return v === null ? '—' : `${formatDecimal(v, 2)}${unit}`;
       };
     }
 
@@ -733,27 +727,27 @@ const ScreenZeiten = (() => {
     const reifenHinten = [rh?.hersteller, rh?.modell, rh?.compound].filter(Boolean).join(' ');
     const rows = [
       ['Motorrad', v?.name],
-      ['Lufttemperatur', s.temperatur?.luft !== '' ? s.temperatur?.luft + ' °C' : null],
-      ['Asphalttemperatur', s.temperatur?.asphalt !== '' ? s.temperatur?.asphalt + ' °C' : null],
+      ['Lufttemperatur', _num(s.temperatur?.luft, '°C')],
+      ['Asphalttemperatur', _num(s.temperatur?.asphalt, '°C')],
       ['Reifen Vorne', reifenVorne || null],
-      ['Druck Vorne', rv?.druck !== '' && rv?.druck !== undefined ? rv.druck + ' bar' : null],
+      ['Druck Vorne', _num(rv?.druck, 'bar')],
       ['Reifen Hinten', reifenHinten || null],
-      ['Druck Hinten', rh?.druck !== '' && rh?.druck !== undefined ? rh.druck + ' bar' : null],
-      ['Ritzel / Kettenrad', (s.sekundaer?.ritzel && s.sekundaer?.kettenrad) ? `${s.sekundaer.ritzel} / ${s.sekundaer.kettenrad} = ${(s.sekundaer.kettenrad / s.sekundaer.ritzel).toFixed(3)}` : null],
-      ['Kettenlänge', s.sekundaer?.kettenlaenge ? s.sekundaer.kettenlaenge + ' Glieder' : null],
+      ['Druck Hinten', _num(rh?.druck, 'bar')],
+      ['Ritzel / Kettenrad', (s.sekundaer?.ritzel && s.sekundaer?.kettenrad) ? `${s.sekundaer.ritzel} / ${s.sekundaer.kettenrad} = ${formatDecimal(s.sekundaer.kettenrad / s.sekundaer.ritzel, 3)}` : null],
+      ['Kettenlänge', _num(s.sekundaer?.kettenlaenge, 'Glieder')],
       ['Gabel Negativfederweg', _num(s.gabel?.negativfederweg_mm, 'mm')],
       ['Gabel Durchstreckung', _num(s.gabel?.durchstreckung_mm, 'mm')],
-      ['Gabel Vorspannung', s.gabel?.federvorspannung !== '' && s.gabel?.federvorspannung !== undefined ? s.gabel.federvorspannung + ' Umdr.' : null],
-      ['Gabel Druckstufe', s.gabel?.druckstufe_klicks !== '' ? s.gabel?.druckstufe_klicks + ' Klicks' : null],
-      ['Gabel Zugstufe', s.gabel?.zugstufe_klicks !== '' ? s.gabel?.zugstufe_klicks + ' Klicks' : null],
-      ['Gabel Öltyp', s.gabel?.oeltyp !== '' && s.gabel?.oeltyp !== undefined ? String(s.gabel.oeltyp) : null],
-      ['Gabel Öllevel', s.gabel?.oelstand_mm !== '' && s.gabel?.oelstand_mm !== undefined ? s.gabel.oelstand_mm + ' mm' : null],
+      ['Gabel Vorspannung', _num(s.gabel?.federvorspannung, 'Umdr.')],
+      ['Gabel Druckstufe', _num(s.gabel?.druckstufe_klicks, 'Klicks')],
+      ['Gabel Zugstufe', _num(s.gabel?.zugstufe_klicks, 'Klicks')],
+      ['Gabel Öltyp', _num(s.gabel?.oeltyp, '')],
+      ['Gabel Öllevel', _num(s.gabel?.oelstand_mm, 'mm')],
       ['Federbein Negativfederweg', _num(s.federbein?.negativfederweg_mm, 'mm')],
-      ['Federbein Vorspannung', s.federbein?.federvorspannung !== '' && s.federbein?.federvorspannung !== undefined ? s.federbein.federvorspannung + ' Umdr.' : null],
-      ['Federbein Druckstufe', s.federbein?.druckstufe_klicks !== '' ? s.federbein?.druckstufe_klicks + ' Klicks' : null],
-      ['Federbein Zugstufe', s.federbein?.zugstufe_klicks !== '' ? s.federbein?.zugstufe_klicks + ' Klicks' : null],
-      ['Federbein Höhe', s.federbein?.hoehe_mm ? s.federbein.hoehe_mm + ' mm' + (s.federbein?.messpunkt ? ' (' + s.federbein.messpunkt + ')' : '') : null],
-      ['TC Stufe', s.elektronik?.tc_stufe !== '' && s.elektronik?.tc_stufe !== undefined ? String(s.elektronik.tc_stufe) : null],
+      ['Federbein Vorspannung', _num(s.federbein?.federvorspannung, 'Umdr.')],
+      ['Federbein Druckstufe', _num(s.federbein?.druckstufe_klicks, 'Klicks')],
+      ['Federbein Zugstufe', _num(s.federbein?.zugstufe_klicks, 'Klicks')],
+      ['Federbein Höhe', _num(s.federbein?.hoehe_mm, 'mm') ? _num(s.federbein.hoehe_mm, 'mm') + (s.federbein?.messpunkt ? ' (' + s.federbein.messpunkt + ')' : '') : null],
+      ['TC Stufe', _num(s.elektronik?.tc_stufe, '')],
       ['Motor Modus', s.elektronik?.tc_modus || null],
       ['Gasgriff Rolle', s.gasgriff_rolle || null],
     ].filter(([, v]) => v);
@@ -771,10 +765,10 @@ const ScreenZeiten = (() => {
       </div>` : ''}`;
   }
 
-  // Zahl mit Einheit, oder null wenn leer (0 ist ein gültiger Wert)
+  // Zahl mit Komma und Einheit, oder null wenn leer/fehlend (0 ist ein gültiger Wert). Text bleibt Text.
   function _num(value, unit) {
     if (value === '' || value === undefined || value === null) return null;
-    return value + ' ' + unit;
+    return (formatDecimal(value) + (unit ? ' ' + unit : '')).trim();
   }
 
   // ── Helpers ──
