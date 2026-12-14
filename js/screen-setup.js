@@ -385,22 +385,8 @@ const ScreenSetup = (() => {
     _updateRatio();
 
     const bzInput = document.getElementById('setup-bestzeit');
-    bzInput.addEventListener('input', () => { bzInput.value = _formatBestzeit(bzInput.value, false); });
-    bzInput.addEventListener('blur', () => { bzInput.value = _formatBestzeit(bzInput.value, true); });
-  }
-
-  // Formatiert eine reine Ziffernfolge zu M:SS.mmm (von rechts: 3 Ziffern ms, 2 Ziffern s, Rest min).
-  // final=true (blur): auf volles Format auffüllen, damit parseTime() die Zeit erkennt.
-  function _formatBestzeit(raw, final) {
-    let digits = raw.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7);
-    if (!digits) return '';
-    if (final) digits = digits.padStart(6, '0');
-    if (digits.length <= 3) return digits;
-    const ms = digits.slice(-3);
-    const rest = digits.slice(0, -3);
-    const ss = rest.slice(-2);
-    const mm = rest.slice(0, -2);
-    return (mm ? mm + ':' : '') + ss + '.' + ms;
+    bzInput.addEventListener('input', () => { bzInput.value = formatBestzeitInput(bzInput.value, false); });
+    bzInput.addEventListener('blur', () => { bzInput.value = formatBestzeitInput(bzInput.value, true); });
   }
 
   function _updateRatio() {

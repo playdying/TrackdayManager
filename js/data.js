@@ -248,27 +248,6 @@ function getLastSessionForVehicle(vehicleId) {
   return list[0] || null;
 }
 
-// ── Time helpers ──
-
-function parseTime(str) {
-  if (!str) return null;
-  const parts = str.split(':');
-  if (parts.length === 2) {
-    const mins = parseInt(parts[0], 10);
-    const secs = parseFloat(parts[1]);
-    if (isNaN(mins) || isNaN(secs)) return null;
-    return mins * 60 + secs;
-  }
-  return null;
-}
-
-function formatTime(seconds) {
-  if (seconds === null || seconds === undefined) return '—';
-  const m = Math.floor(seconds / 60);
-  const s = (seconds % 60).toFixed(3).padStart(6, '0');
-  return `${m}:${s}`;
-}
-
 // ── Export ──
 
 function getExportPayload() {
@@ -287,21 +266,34 @@ function importFromFile(file) {
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        const parsed = JSON.parse(e.target.result);
-        if (parsed.app !== 'trackday-manager') {
-          return reject(new Error('Ungültige Datei — kein Trackday Manager Export.'));
-        }
-        if (typeof parsed.version !== 'number') {
-          return reject(new Error('Unbekannte Version — Import abgebrochen.'));
-        }
-        const data = _migrateImport(parsed);
-        resolve(data);
-      } catch {
-        reject(new Error('Datei konnte nicht gelesen werden.'));
+        resolve(parseImportText(e.target.result));
+      } catch (err) {
+        reject(err);
       }
     };
+    reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
     reader.readAsText(file);
   });
+}
+
+// Prüft und migriert den Inhalt einer Export-Datei. Wirft einen Error mit lesbarer Meldung.
+function parseImportText(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('Datei konnte nicht gelesen werden.');
+  }
+  if (!parsed || parsed.app !== 'trackday-manager') {
+    throw new Error('Ungültige Datei — kein Trackday Manager Export.');
+  }
+  if (typeof parsed.version !== 'number') {
+    throw new Error('Unbekannte Version — Import abgebrochen.');
+  }
+  if (!parsed.data || typeof parsed.data !== 'object') {
+    throw new Error('Datei enthält keine Daten.');
+  }
+  return _migrateImport(parsed);
 }
 
 function _migrateImport(imported) {

@@ -1,9 +1,10 @@
-const CACHE = 'trackday-v4';
+const CACHE = 'trackday-v5';
 const ASSETS = [
   '/TrackdayManager/TrackdayManager.html',
   '/TrackdayManager/manifest.json',
   '/TrackdayManager/icon.svg',
   '/TrackdayManager/css/app.css',
+  '/TrackdayManager/js/utils.js',
   '/TrackdayManager/js/data.js',
   '/TrackdayManager/js/screen-fahrzeuge.js',
   '/TrackdayManager/js/screen-wizard.js',

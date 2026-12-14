@@ -32,19 +32,6 @@ const ScreenZeiten = (() => {
     { key: 'temperatur.asphalt',           label: 'Asphalttemperatur',         unit: '°C' },
   ];
 
-  function _getVal(session, key) {
-    const val = key.split('.').reduce((o, k) => (o != null ? o[k] : undefined), session);
-    if (val === '' || val === undefined || val === null) return null;
-    const n = parseFloat(val);
-    return isNaN(n) ? null : n;
-  }
-
-  function _getRawVal(session, key) {
-    const val = key.split('.').reduce((o, k) => (o != null ? o[k] : undefined), session);
-    if (val === '' || val === undefined || val === null) return null;
-    return String(val).trim() || null;
-  }
-
   function render() {
     const el = document.getElementById('screen-zeiten');
     el.innerHTML = `
@@ -174,23 +161,7 @@ const ScreenZeiten = (() => {
     const bestSeconds = withTime.length ? Math.min(...withTime.map(s => parseTime(s.bestzeit))) : null;
     const bestSession = withTime.find(s => parseTime(s.bestzeit) === bestSeconds);
 
-    // Chart-Gruppen: bei Motorrad+Strecke genau eine Gruppe,
-    // bei nur Motorrad automatisch eine Gruppe pro Strecke mit >= 2 Sessions
-    let chartGroups = [];
-    if (_filterVehicle) {
-      if (_filterTrack) {
-        chartGroups = [{ track: _filterTrack, sessions: filtered }];
-      } else {
-        const byTrack = {};
-        filtered.forEach(s => {
-          if (!s.strecke) return;
-          (byTrack[s.strecke] = byTrack[s.strecke] || []).push(s);
-        });
-        chartGroups = Object.keys(byTrack).sort()
-          .filter(t => byTrack[t].length >= 2)
-          .map(t => ({ track: t, sessions: byTrack[t] }));
-      }
-    }
+    const chartGroups = buildChartGroups(filtered, _filterVehicle, _filterTrack);
 
     // filtered ist bereits nach Datum aufsteigend sortiert
     chartGroups.forEach(g => {
@@ -317,8 +288,8 @@ const ScreenZeiten = (() => {
 
     // Filter to params that have >= 2 data points
     const activeParams = SETUP_PARAMS.filter(p => {
-      if (p.categorical) return sessions.filter(s => _getRawVal(s, p.key) !== null).length >= 2;
-      return sessions.filter(s => _getVal(s, p.key) !== null).length >= 2;
+      if (p.categorical) return sessions.filter(s => getRawValue(s, p.key) !== null).length >= 2;
+      return sessions.filter(s => getNumericValue(s, p.key) !== null).length >= 2;
     });
 
     if (activeParams.length === 0) return;
@@ -390,38 +361,28 @@ const ScreenZeiten = (() => {
     }, { passive: true });
 
     // Prepare data for chart (sorted oldest → newest, only sessions with this param)
-    const sortByDate = (a, b) => {
-      const ad = (a.datum || '') + 'T' + (a.uhrzeit || '');
-      const bd = (b.datum || '') + 'T' + (b.uhrzeit || '');
-      return ad < bd ? -1 : ad > bd ? 1 : 0;
-    };
-
     let chartSessions, numToLabel = null, yRange = null;
 
     if (current.categorical) {
       const rawSessions = sessions
-        .filter(s => _getRawVal(s, current.key) !== null)
-        .sort(sortByDate);
-      // Use fixed categories if defined (e.g. ['A','B','C']), else derive from data
-      const uniqueVals = current.categories
+        .filter(s => getRawValue(s, current.key) !== null)
+        .sort(compareSessionDateTime);
+      // Feste Kategorien falls definiert (z.B. ['A','B','C']), sonst aus den Daten ableiten
+      const categories = current.categories
         ? current.categories.slice()
-        : [...new Set(rawSessions.map(s => _getRawVal(s, current.key)))].sort();
-      // A = highest index → top of chart
-      const valueToNum = {};
-      uniqueVals.forEach((v, i) => { valueToNum[v] = uniqueVals.length - 1 - i; });
-      numToLabel = {};
-      Object.entries(valueToNum).forEach(([lbl, num]) => { numToLabel[num] = lbl; });
-      // Fix Y range to always cover all defined categories
-      yRange = [0, uniqueVals.length - 1];
+        : [...new Set(rawSessions.map(s => getRawValue(s, current.key)))].sort();
+      const scale = buildCategoryScale(categories);
+      numToLabel = scale.numToLabel;
+      yRange = scale.yRange;
       chartSessions = rawSessions.map(s => ({
         datum: s.datum,
-        value: valueToNum[_getRawVal(s, current.key)] ?? 0
+        value: scale.valueToNum[getRawValue(s, current.key)] ?? 0
       }));
     } else {
       chartSessions = sessions
-        .filter(s => _getVal(s, current.key) !== null)
-        .sort(sortByDate)
-        .map(s => ({ datum: s.datum, value: _getVal(s, current.key) }));
+        .filter(s => getNumericValue(s, current.key) !== null)
+        .sort(compareSessionDateTime)
+        .map(s => ({ datum: s.datum, value: getNumericValue(s, current.key) }));
     }
 
     const canvas = wrapper.querySelector('canvas.setup-chart');

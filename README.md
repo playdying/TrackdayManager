@@ -39,13 +39,16 @@ TrackdayManager.html    ← App-Shell (HTML-Gerüst)
 css/
   app.css               ← Dark Theme Design-System
 js/
+  utils.js              ← Reine Hilfsfunktionen (Zeiten, Bestzeit-Eingabe, Chart-Logik)
   data.js               ← Datenschicht, CRUD, Export/Import
   screen-fahrzeuge.js   ← Motorrad-Verwaltung
   screen-wizard.js      ← Neue Session (3-Step Wizard)
   screen-setup.js       ← Setup-Erfassung (Fahrwerk, Reifen, Elektronik)
-  screen-zeiten.js      ← Zeiten-Übersicht & Chart
+  screen-zeiten.js      ← Sessions-Übersicht & Charts
   export-import.js      ← Export/Import Logik
   app.js                ← Router & App-Init
+tests/                  ← Unit-Tests (node:test, keine Abhängigkeiten)
+scripts/serve.js        ← Lokaler Dev-Server
 manifest.json           ← PWA Manifest
 sw.js                   ← Service Worker (Offline-Cache)
 icon.svg                ← App-Icon
@@ -61,9 +64,16 @@ icon.svg                ← App-Icon
 
 ---
 
-## Lokale Nutzung
+## Entwicklung
 
-`TrackdayManager.html` direkt im Browser öffnen — keine Installation nötig.
+Benötigt nur [Node.js](https://nodejs.org) (LTS) — keine npm-Pakete.
+
+```
+npm test     # Unit-Tests ausführen
+npm start    # Lokaler Server: http://localhost:3000/TrackdayManager/TrackdayManager.html
+```
+
+Ohne Node: `TrackdayManager.html` direkt im Browser öffnen (dann ohne Offline-Cache).
 
 ---
 

@@ -8,7 +8,7 @@ Sprache: Deutsch. Design: Dark Theme.
 
 ## Hosting & Aufruf
 **Live:** https://playdying.github.io/TrackdayManager/TrackdayManager.html
-**Lokal:** `TrackdayManager.html` direkt im Browser öffnen (Doppelklick) — nur für Entwicklung/Testing.
+**Lokal:** `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html (oder `TrackdayManager.html` per Doppelklick öffnen, dann ohne Service Worker).
 **PWA:** Als Homescreen-App installierbar (iOS Safari: Teilen → Zum Home-Bildschirm).
 
 ## Projektstruktur
@@ -17,6 +17,7 @@ TrackdayManager.html      ← App-Shell: nur HTML-Gerüst, lädt CSS + JS extern
 css/
   app.css                 ← Komplettes Dark-Theme Design-System
 js/
+  utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Chart-Gruppen, Kategorien)
   data.js                 ← Datenschicht: localStorage, CRUD, Migration, Export/Import
   screen-fahrzeuge.js     ← Motorrad-Verwaltung (CRUD mit Inline-Edit)
   screen-wizard.js        ← 3-Step Wizard: Motorrad → Bedingungen → Strecke
@@ -25,20 +26,43 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate), Bottom-Nav, DOMContentLoaded-Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v2)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v5)
 icon.svg                  ← App-Icon (Motorrad, dark bg #0a0c10, accent #d4f53c)
+package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
+tests/
+  utils.test.js           ← Tests für js/utils.js
+  data.test.js            ← Tests für js/data.js (Speichern, Migration, Import)
+  helpers/load-app.js     ← Lädt die Browser-Skripte in eine Node-VM mit simuliertem localStorage
+scripts/
+  serve.js                ← Lokaler Dev-Server ohne Abhängigkeiten (App unter /TrackdayManager/ wie auf GitHub Pages)
 CLAUDE.md                 ← Diese Datei
 README.md                 ← GitHub Projektbeschreibung
 ```
 
 ## Script-Ladereihenfolge in TrackdayManager.html
-1. `js/data.js`             — muss zuerst geladen sein (definiert DB, STRECKEN, CRUD-Funktionen)
-2. `js/screen-fahrzeuge.js`
-3. `js/screen-wizard.js`
-4. `js/screen-setup.js`
-5. `js/screen-zeiten.js`
-6. `js/export-import.js`
-7. `js/app.js`              — muss zuletzt geladen sein (referenziert alle anderen Screens)
+1. `js/utils.js`            — muss zuerst geladen sein (parseTime, formatTime u.a. werden von data.js und den Screens genutzt)
+2. `js/data.js`             — definiert DB, STRECKEN, CRUD-Funktionen
+3. `js/screen-fahrzeuge.js`
+4. `js/screen-wizard.js`
+5. `js/screen-setup.js`
+6. `js/screen-zeiten.js`
+7. `js/export-import.js`
+8. `js/app.js`              — muss zuletzt geladen sein (referenziert alle anderen Screens)
+
+Neue JS-Dateien immer auch in `sw.js` (ASSETS) eintragen und die Cache-Version erhöhen.
+
+## Tests & Qualität
+- **Vor jedem Commit `npm test` ausführen — nur bei grünen Tests committen.**
+- Node.js LTS ist installiert (`C:\Program Files\nodejs\`). In einer Shell, die vor der Installation gestartet wurde,
+  ist `node` evtl. nicht im PATH → `& "C:\Program Files\nodejs\node.exe" --test`
+- Test-Runner: eingebautes `node:test` + `node:assert/strict`, keine npm-Pakete
+- Die App-Skripte bleiben reine Browser-Skripte (keine `module.exports`). `tests/helpers/load-app.js` lädt sie per `vm`
+  in einen Kontext mit simuliertem `localStorage`. Top-level `const` (z.B. `DB`) über `app.get('DB')` lesen,
+  Objekte aus der VM vor `deepEqual` mit `plain()` normalisieren (anderer Realm).
+- Neue Rechen-/Logikfunktionen ohne DOM gehören in `js/utils.js` und bekommen Tests in `tests/utils.test.js`
+- Änderungen an Datenmodell, Migration oder Import → Test in `tests/data.test.js`, inkl. „alte Daten importieren"
+- Lokal im Browser testen: `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html
+  (Der Vorschau-Browser im Claude-App-Bereich blockiert Service Worker — Fehlermeldung dort ist harmlos)
 
 ## Datenmodell (DB_VERSION = 2)
 ```
@@ -57,7 +81,7 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 
 ## Screen: Sessions (screen-zeiten.js)
 - Umbenennung: früher "Zeiten", jetzt "Sessions" (Nav-Label + Screen-Titel)
-- **Chart-Gruppen** (`chartGroups` in `_renderContent`):
+- **Chart-Gruppen** (`buildChartGroups()` in utils.js, aufgerufen in `_renderContent`):
   - Motorrad + Strecke gefiltert → genau eine Gruppe (nur diese Strecke, ohne Überschrift)
   - Nur Motorrad gefiltert → automatisch eine Gruppe pro Strecke mit ≥ 2 Sessions,
     jeweils mit Streckenname als Überschrift (alphabetisch sortiert)
@@ -85,7 +109,7 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 | Temperaturen (Luft, Asphalt) | 0.01 | float |
 | Motor Modus (tc_modus) | — | Text (A, B, C, Sport…) |
 | Gasgriff Rolle (gasgriff_rolle) | — | Dropdown: 35, 40, 45, RR, 50 (RR liegt zwischen 45 und 50) |
-| Bestzeit | — | `inputmode="numeric"` + Auto-Formatierung in `_formatBestzeit()`: nur Ziffern tippen, von rechts interpretiert (3 = ms, 2 = s, Rest = min), z.B. 204381 → 2:04.381; blur füllt auf volles M:SS.mmm auf |
+| Bestzeit | — | `inputmode="numeric"` + Auto-Formatierung in `formatBestzeitInput()` (utils.js): nur Ziffern tippen, von rechts interpretiert (3 = ms, 2 = s, Rest = min), z.B. 204381 → 2:04.381; blur füllt auf volles M:SS.mmm auf |
 
 ## Export (plattformübergreifend)
 `getExportPayload()` liefert das JSON-Objekt. Die Speicherlogik in `ScreenEinstellungen._doExport()`:
@@ -96,7 +120,7 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v2` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v5` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 

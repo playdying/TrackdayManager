@@ -1,0 +1,9 @@
+{
+  "name": "trackday-manager",
+  "private": true,
+  "description": "Mobile-first Web-App für Motorrad-Trackday-Daten",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test"
+  }
+}
