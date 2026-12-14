@@ -59,6 +59,36 @@ function compareSessionDateTime(a, b) {
   return ad < bd ? -1 : ad > bd ? 1 : 0;
 }
 
+// Y-Achse für Zahlenwerte: Bereich und Beschriftungs-Werte (absteigend, oberster zuerst).
+// Sind alle Werte gleich, wird der Bereich um den Wert herum geöffnet (Schrittweite passend zur
+// Größenordnung, bei Ganzzahlen 1), damit die Linie mittig liegt. Nicht-negative Werte bleiben ≥ 0.
+function buildNumericAxis(values, integer) {
+  const clean = x => Math.round(x * 1e9) / 1e9;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+
+  if (min === max) {
+    const d = integer ? 1 : 10 ** (Math.floor(Math.log10(Math.abs(min) || 1)) - 1);
+    const lo = min >= 0 && min - d < 0 ? 0 : clean(min - d);
+    const hi = clean(min + d);
+    const ticks = [hi, min, lo].filter((v, i, arr) => arr.indexOf(v) === i);
+    return { min: lo, max: hi, ticks };
+  }
+
+  const range = max - min;
+  if (integer) {
+    let step = 1;
+    if (range > 20) step = Math.ceil(range / 4 / 5) * 5;
+    else if (range > 8) step = Math.ceil(range / 4);
+    else if (range > 4) step = 2;
+    const ticks = new Set([Math.round(min), Math.round(max)]);
+    for (let v = Math.ceil(min / step) * step; v <= max + 0.001; v += step) ticks.add(Math.round(v));
+    return { min, max, ticks: [...ticks].sort((a, b) => b - a) };
+  }
+
+  return { min, max, ticks: [0, 1, 2, 3].map(i => clean(max - (i / 3) * range)) };
+}
+
 // Kategorien von oben nach unten (erstes Element = höchster Wert = oben im Chart).
 function buildCategoryScale(categories) {
   const valueToNum = {};

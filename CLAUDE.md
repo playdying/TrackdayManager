@@ -26,7 +26,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate), Bottom-Nav, DOMContentLoaded-Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v5)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v6)
 icon.svg                  ← App-Icon (Motorrad, dark bg #0a0c10, accent #d4f53c)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
 tests/
@@ -91,6 +91,8 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
   - Wischen (Touch) oder Pfeile zum Blättern zwischen Parametern
   - Nur Parameter mit mind. 2 Datenpunkten werden angezeigt
   - Karussell-Position wird pro Strecke gemerkt (`_setupChartIdxByTrack`), Reset bei Filterwechsel
+  - Y-Achse für Zahlen kommt aus `buildNumericAxis()` (utils.js), auch beim Rundenzeit-Chart.
+    Sind alle Werte gleich, wird der Bereich um den Wert geöffnet (Linie mittig, z.B. 2.1/2.2/2.3 bar)
   - SETUP_PARAMS-Typen:
     - Standard (float): 4 gleichmäßige Gridlinien, 2 Nachkommastellen
     - `integer: true`: Gridlinien nur auf ganzen Zahlen
@@ -120,7 +122,7 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v5` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v6` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 

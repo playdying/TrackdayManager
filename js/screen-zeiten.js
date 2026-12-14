@@ -406,16 +406,23 @@ const ScreenZeiten = (() => {
     const cH = H - pad.top - pad.bottom;
 
     const values = data.map(d => d.value);
-    const minV = yRange ? yRange[0] : Math.min(...values);
-    const maxV = yRange ? yRange[1] : Math.max(...values);
+    let minV, maxV, ticks;
+    if (numToLabel) {
+      // Kategorisch: alle definierten Stufen als Gitterlinien, auch wenn nicht alle vorkommen
+      [minV, maxV] = yRange;
+      ticks = Object.keys(numToLabel).map(Number).sort((a, b) => b - a);
+    } else {
+      ({ min: minV, max: maxV, ticks } = buildNumericAxis(values, integer));
+    }
     const rangeV = maxV - minV || 1;
 
     const toX = i => pad.left + (i / Math.max(data.length - 1, 1)) * cW;
     const toY = v => pad.top + ((maxV - v) / rangeV) * cH;
 
     const fmtVal = v => {
-      if (Number.isInteger(v)) return String(v);
-      return parseFloat(v.toFixed(2)).toString();
+      if (numToLabel) return numToLabel[v] ?? String(v);
+      const num = Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString();
+      return num + (unit ? ' ' + unit : '');
     };
 
     // Grid lines + Y labels
@@ -424,50 +431,14 @@ const ScreenZeiten = (() => {
     ctx.fillStyle = '#9aa0bb';
     ctx.font = `10px 'Barlow', sans-serif`;
     ctx.textAlign = 'right';
-
-    if (numToLabel) {
-      // Categorical: one grid line per defined category (all levels always shown)
-      const allNums = Object.keys(numToLabel).map(Number).sort((a, b) => a - b);
-      allNums.forEach(v => {
-        const y = toY(v);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(W - pad.right, y);
-        ctx.stroke();
-        ctx.fillText(numToLabel[v] ?? String(v), pad.left - 4, y + 4);
-      });
-    } else if (integer) {
-      // Integer: grid lines at nice whole-number positions
-      const range = maxV - minV;
-      let step = 1;
-      if (range > 20) step = Math.ceil(range / 4 / 5) * 5;
-      else if (range > 8) step = Math.ceil(range / 4);
-      else if (range > 4) step = 2;
-      const gridVals = new Set([Math.round(minV), Math.round(maxV)]);
-      for (let v = Math.ceil(minV / step) * step; v <= maxV + 0.001; v += step) {
-        gridVals.add(Math.round(v));
-      }
-      [...gridVals].sort((a, b) => b - a).forEach(v => {
-        const y = toY(v);
-        if (y < pad.top - 5 || y > pad.top + cH + 5) return;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(W - pad.right, y);
-        ctx.stroke();
-        ctx.fillText(String(v) + (unit ? ' ' + unit : ''), pad.left - 4, y + 4);
-      });
-    } else {
-      // Numeric: 4 evenly spaced grid lines
-      for (let i = 0; i <= 3; i++) {
-        const y = pad.top + (i / 3) * cH;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(W - pad.right, y);
-        ctx.stroke();
-        const v = maxV - (i / 3) * rangeV;
-        ctx.fillText(fmtVal(v) + (unit ? ' ' + unit : ''), pad.left - 4, y + 4);
-      }
-    }
+    ticks.forEach(v => {
+      const y = toY(v);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(W - pad.right, y);
+      ctx.stroke();
+      ctx.fillText(fmtVal(v), pad.left - 4, y + 4);
+    });
 
     // X labels (dates)
     ctx.fillStyle = '#9aa0bb';
@@ -665,8 +636,9 @@ const ScreenZeiten = (() => {
 
     const times = data.map(d => d.timeSeconds);
     const minT = Math.min(...times);
-    const maxT = Math.max(...times);
-    const rangeT = maxT - minT || 1;
+    const axis = buildNumericAxis(times, false);
+    const maxT = axis.max;
+    const rangeT = axis.max - axis.min || 1;
 
     const toX = i => pad.left + (i / (data.length - 1)) * cW;
     const toY = t => pad.top + ((maxT - t) / rangeT) * cH;
@@ -674,19 +646,17 @@ const ScreenZeiten = (() => {
     // Grid lines + Y labels
     ctx.strokeStyle = '#2a2e3d';
     ctx.lineWidth = 1;
-    for (let i = 0; i <= 3; i++) {
-      const y = pad.top + (i / 3) * cH;
+    ctx.fillStyle = '#9aa0bb';
+    ctx.font = `10px 'Barlow', sans-serif`;
+    ctx.textAlign = 'right';
+    axis.ticks.forEach(t => {
+      const y = toY(t);
       ctx.beginPath();
       ctx.moveTo(pad.left, y);
       ctx.lineTo(W - pad.right, y);
       ctx.stroke();
-
-      const t = maxT - (i / 3) * rangeT;
-      ctx.fillStyle = '#9aa0bb';
-      ctx.font = `10px 'Barlow', sans-serif`;
-      ctx.textAlign = 'right';
       ctx.fillText(formatTime(t), pad.left - 6, y + 4);
-    }
+    });
 
     // X labels (dates)
     ctx.fillStyle = '#9aa0bb';

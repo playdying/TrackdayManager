@@ -6,11 +6,11 @@ const app = loadScripts(['js/utils.js']);
 const {
   parseTime, formatTime, formatBestzeitInput,
   getRawValue, getNumericValue,
-  compareSessionDateTime, buildCategoryScale, buildChartGroups
+  compareSessionDateTime, buildCategoryScale, buildChartGroups, buildNumericAxis
 } = Object.fromEntries([
   'parseTime', 'formatTime', 'formatBestzeitInput',
   'getRawValue', 'getNumericValue',
-  'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups'
+  'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups', 'buildNumericAxis'
 ].map(name => [name, app.get(name)]));
 
 describe('parseTime', () => {
@@ -137,6 +137,47 @@ describe('buildCategoryScale', () => {
     assert.ok(valueToNum['50'] > valueToNum.RR);
     assert.ok(valueToNum.RR > valueToNum['45']);
     assert.equal(valueToNum['35'], 0);
+  });
+});
+
+describe('buildNumericAxis (Y-Achse der Graphen)', () => {
+  const axis = (values, integer) => plain(buildNumericAxis(values, integer));
+
+  it('gleiche Kommawerte: Linie mittig, Achse in passender Größenordnung', () => {
+    assert.deepEqual(axis([2.2, 2.2], false), { min: 2.1, max: 2.3, ticks: [2.3, 2.2, 2.1] });
+    assert.deepEqual(axis([820, 820], false), { min: 810, max: 830, ticks: [830, 820, 810] });
+  });
+
+  it('gleiche Ganzzahlen: Schrittweite 1', () => {
+    assert.deepEqual(axis([12, 12], true), { min: 11, max: 13, ticks: [13, 12, 11] });
+  });
+
+  it('gleiche Werte bei 0: keine negativen Werte auf der Achse', () => {
+    assert.deepEqual(axis([0, 0], true), { min: 0, max: 1, ticks: [1, 0] });
+  });
+
+  it('gleiche Rundenzeiten: Abstand 10 Sekunden', () => {
+    const { ticks } = axis([104.9, 104.9], false);
+    assert.deepEqual(ticks, [114.9, 104.9, 94.9]);
+  });
+
+  it('der Wert selbst ist bei gleichen Werten immer beschriftet', () => {
+    for (const [v, integer] of [[2.15, false], [28, false], [6, true], [0.5, false]]) {
+      const a = axis([v, v], integer);
+      assert.ok(a.ticks.includes(v), `Wert ${v}`);
+      assert.ok(a.min < v || v === 0, `min unter ${v}`);
+      assert.ok(a.max > v, `max über ${v}`);
+    }
+  });
+
+  it('unterschiedliche Kommawerte: 4 gleichmäßige Linien von Max bis Min', () => {
+    assert.deepEqual(axis([2.0, 2.3], false), { min: 2, max: 2.3, ticks: [2.3, 2.2, 2.1, 2] });
+  });
+
+  it('unterschiedliche Ganzzahlen: nur ganze Zahlen auf der Achse', () => {
+    const { ticks } = axis([10, 12, 11], true);
+    assert.deepEqual(ticks, [12, 11, 10]);
+    assert.ok(axis([3, 30], true).ticks.every(Number.isInteger));
   });
 });
 
