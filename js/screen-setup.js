@@ -76,13 +76,16 @@ const ScreenSetup = (() => {
         <div style="width:44px"></div>
       </div>
 
-      <div class="scroll-content">
+      <div class="scroll-content setup-content">
         ${last ? `<div class="setup-hint">
           Vorausgefüllt aus der letzten Session vom ${_formatDate(last.datum)}. Was du änderst, wird blau markiert.
         </div>` : ''}
 
+        <!-- Ab Tablet-Breite zwei Spalten: Gabel | Federbein, Reifen vorne | hinten (Raster in app.css) -->
+        <div class="setup-grid ${_editSession ? '' : 'is-new'}">
+
         <!-- Bestzeit ganz oben: ohne Scrollen eintragen. Neue Session startet leer (Zeit gehört nicht zum Setup). -->
-        <div class="setup-section">
+        <div class="setup-section sec-bestzeit">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
@@ -99,7 +102,7 @@ const ScreenSetup = (() => {
         </div>
 
         ${_editSession ? `
-        <div class="setup-section">
+        <div class="setup-section sec-basis">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
@@ -145,7 +148,7 @@ const ScreenSetup = (() => {
         </div>` : ''}
 
         <!-- Gabel -->
-        <div class="setup-section">
+        <div class="setup-section sec-gabel">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="12" y1="2" x2="12" y2="22"/><line x1="8" y1="6" x2="16" y2="6"/>
@@ -194,7 +197,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Federbein -->
-        <div class="setup-section">
+        <div class="setup-section sec-federbein">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="12" y1="2" x2="12" y2="22"/><path d="M8 8h8M8 12h8M8 16h8"/>
@@ -237,7 +240,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Sekundärübersetzung -->
-        <div class="setup-section">
+        <div class="setup-section sec-sek">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="5" r="2"/><circle cx="12" cy="19" r="2"/>
@@ -270,7 +273,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Reifen Vorne -->
-        <div class="setup-section">
+        <div class="setup-section sec-rv">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
@@ -302,7 +305,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Reifen Hinten -->
-        <div class="setup-section">
+        <div class="setup-section sec-rh">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>
@@ -334,7 +337,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Elektronik -->
-        <div class="setup-section">
+        <div class="setup-section sec-elek">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -356,7 +359,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Kurzhubgasgriff -->
-        <div class="setup-section">
+        <div class="setup-section sec-gas">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 12l4-2"/>
@@ -375,7 +378,7 @@ const ScreenSetup = (() => {
         </div>
 
         <!-- Notiz -->
-        <div class="setup-section">
+        <div class="setup-section sec-notiz">
           <div class="setup-section-header">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -385,10 +388,11 @@ const ScreenSetup = (() => {
             Notiz
           </div>
           <div class="setup-section-body">
-            <textarea class="field-input" id="setup-notiz" placeholder="Was hat sich verändert? Warum diese Einstellung?" style="min-height:120px">${_esc(pre.notiz || '')}</textarea>
+            <textarea class="field-input" id="setup-notiz" placeholder="Was hat sich verändert? Warum diese Einstellung?" style="min-height:120px">${_esc(_editSession?.notiz || '')}</textarea>
           </div>
         </div>
 
+        </div>
       </div>
 
       <div class="savebar">

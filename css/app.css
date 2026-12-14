@@ -1118,3 +1118,94 @@ textarea.field-input {
   opacity: 0.5;
   padding: 20px 0 8px;
 }
+
+/* ── iPad und PC (ab 768 px) ──
+   Handy bleibt einspaltig. Breiter: Sessions in zwei Spalten (links Bestzeiten + Liste, rechts Graphen),
+   Setup paarweise (Gabel | Federbein, Reifen vorne | hinten), Motorräder als Kartenraster. */
+@media (min-width: 768px) {
+  #app { max-width: 1180px; }
+
+  #bottom-nav {
+    padding-left: max(0px, calc((100% - 480px) / 2));
+    padding-right: max(0px, calc((100% - 480px) / 2));
+  }
+
+  .screen-header { padding: 20px 24px 12px; }
+  .scroll-content { padding: 0 24px 24px; }
+  .filter-bar { padding: 0 24px 10px; }
+  .filter-break { display: none; }
+
+  /* Sessions */
+  .zeiten-layout.has-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "best charts" "list charts";
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .zeiten-best   { grid-area: best; }
+  .zeiten-list   { grid-area: list; }
+  .zeiten-charts {
+    grid-area: charts;
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 110px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .zeiten-layout:not(.has-charts) { max-width: 720px; margin: 0 auto; width: 100%; }
+
+  /* Setup: zwei Spalten, Bestzeit und Notiz (beides gehört zur Session) oben nebeneinander */
+  .setup-content { max-width: 1000px; margin: 0 auto; width: 100%; }
+
+  .setup-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "bestzeit notiz"
+      "gabel federbein"
+      "rv rh"
+      "sek elek"
+      "gas basis";
+    gap: 16px;
+    align-items: start;
+  }
+
+  .setup-grid .setup-section { margin-bottom: 0; }
+  .sec-bestzeit  { grid-area: bestzeit; }
+  .sec-notiz     { grid-area: notiz; }
+  .sec-basis     { grid-area: basis; }
+  .sec-gabel     { grid-area: gabel; }
+  .sec-federbein { grid-area: federbein; }
+  .sec-rv        { grid-area: rv; }
+  .sec-rh        { grid-area: rh; }
+  .sec-sek       { grid-area: sek; }
+  .sec-elek      { grid-area: elek; }
+  .sec-gas       { grid-area: gas; }
+
+  .savebar .btn { max-width: 480px; margin: 0 auto; display: flex; }
+
+  /* Motorräder als Kartenraster */
+  .vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    align-items: start;
+    margin-bottom: 12px;
+  }
+
+  .vehicle-grid .vehicle-card { margin-bottom: 0; }
+  #fahrzeuge-list > .btn { max-width: 480px; margin: 0 auto; display: flex; }
+
+  /* Wizard und Einstellungen: schmale Spalte in der Mitte */
+  #screen-wizard > *,
+  #screen-einstellungen > * {
+    width: 100%;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

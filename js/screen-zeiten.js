@@ -61,7 +61,7 @@ const ScreenZeiten = (() => {
         ${App.settingsButton()}
       </div>
       <div class="filter-bar" id="zeiten-filter-bar"></div>
-      <div class="scroll-content" id="zeiten-content"></div>`;
+      <div class="scroll-content zeiten-layout" id="zeiten-content"></div>`;
 
     _renderFilters();
     _renderContent();
@@ -209,9 +209,14 @@ const ScreenZeiten = (() => {
       .slice()
       .sort((a, b) => _dateOf(b) - _dateOf(a));
 
+    // Drei Bereiche: Handy untereinander (Bestzeiten, Graphen, Liste),
+    // ab Tablet-Breite links Bestzeiten + Liste, rechts die Graphen (Raster in app.css)
+    el.classList.toggle('has-charts', chartGroups.length > 0);
     el.innerHTML = `
-      ${_buildBestBanner(overview)}
+      <div class="zeiten-best">${_buildBestBanner(overview)}</div>
 
+      ${chartGroups.length ? `
+      <div class="zeiten-charts">
       ${chartGroups.map((g, i) => `
         ${!_filterTrack ? `
         <div class="group-title" style="margin-top:${i === 0 ? '0' : '18px'}">${_esc(g.track)}</div>` : ''}
@@ -222,7 +227,9 @@ const ScreenZeiten = (() => {
         </div>` : ''}
         <div class="setup-chart-wrapper" data-group="${i}"></div>
       `).join('')}
+      </div>` : ''}
 
+      <div class="zeiten-list">
       ${timelineItems.length === 0 ? `
       <div class="empty-state">
         <svg class="empty-state-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2">
@@ -234,7 +241,8 @@ const ScreenZeiten = (() => {
       <div class="card-label">${countLabel(filtered.length, 'Session', 'Sessions')}</div>
       ${timelineItems.map(s => _buildHistoryEntry(s, bestTimes)).join('')}
       `}
-      <div style="height:8px"></div>`;
+      <div style="height:8px"></div>
+      </div>`;
 
     // Zeile der Bestzeiten-Übersicht antippen → auf Motorrad + Strecke filtern
     el.querySelectorAll('[data-best-track]').forEach(row => {
@@ -827,5 +835,10 @@ const ScreenZeiten = (() => {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  return { render, highlight };
+  // Neu zeichnen nach Breitenänderung (iPad drehen, Fenster am PC) — Canvas-Graphen skalieren nicht selbst
+  function redraw() {
+    if (document.getElementById('zeiten-content')) _renderContent();
+  }
+
+  return { render, highlight, redraw };
 })();

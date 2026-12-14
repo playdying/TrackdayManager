@@ -37,7 +37,7 @@ const ScreenFahrzeuge = (() => {
       return;
     }
 
-    list.innerHTML = vehicles.map(v => _buildCard(v)).join('') + `
+    list.innerHTML = `<div class="vehicle-grid">${vehicles.map(v => _buildCard(v)).join('')}</div>
       <button class="btn btn-secondary btn-full" data-add-vehicle>+ Motorrad hinzufügen</button>`;
   }
 

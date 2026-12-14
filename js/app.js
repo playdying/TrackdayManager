@@ -112,8 +112,23 @@ const App = (() => {
     });
   }
 
+  // Nur bei Breitenänderung neu zeichnen (die Höhe ändert sich auf dem iPhone schon beim Scrollen)
+  function _initResize() {
+    let lastWidth = window.innerWidth;
+    let timer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (window.innerWidth === lastWidth) return;
+        lastWidth = window.innerWidth;
+        if (_current === 'zeiten') ScreenZeiten.redraw();
+      }, 200);
+    });
+  }
+
   function init() {
     _initNav();
+    _initResize();
     navigate('fahrzeuge');
   }
 
