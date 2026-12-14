@@ -786,6 +786,107 @@ textarea.field-input {
 .chart-container canvas {
   width: 100%;
   display: block;
+  cursor: pointer;
+}
+
+/* Zeile unter dem Graphen: Details zum angetippten Punkt */
+.chart-info {
+  min-height: 22px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-info.has-selection { color: var(--text); font-weight: 600; }
+
+.chart-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.chart-group-head .group-title { margin-bottom: 0; }
+
+/* Kopf des Setup-Vergleichs: Pfeile links/rechts, Mitte öffnet die Auswahl aller Werte */
+.setup-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.setup-chart-head .btn-icon[disabled] { opacity: 0.25; cursor: default; }
+
+.setup-picker {
+  flex: 1;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.setup-picker:active { background: var(--surface-2); }
+
+.setup-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.setup-picker-unit { color: var(--text-muted); font-weight: 400; }
+
+/* Umschalter mit zwei oder mehr Optionen (Liste/Graphen, Trocken/Nass) */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+}
+
+.seg button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 20px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg button.active {
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--accent);
+}
+
+.seg-small button { min-height: 38px; padding: 0 14px; }
+
+.view-toggle {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.view-toggle button { flex: 1; }
+
+/* iPhone: entweder Liste oder Graphen (Umschalter oben), breit ist beides sichtbar */
+@media (max-width: 767px) {
+  .zeiten-layout.has-charts:not(.view-analyse) .zeiten-charts { display: none; }
+  .zeiten-layout.has-charts.view-analyse .zeiten-list { display: none; }
 }
 
 /* ── Filter bar ── */
@@ -1145,6 +1246,7 @@ textarea.field-input {
     align-items: start;
   }
 
+  .view-toggle   { display: none; }
   .zeiten-best   { grid-area: best; }
   .zeiten-list   { grid-area: list; }
   .zeiten-charts {

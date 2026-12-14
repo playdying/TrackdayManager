@@ -266,7 +266,8 @@ function saveFilterPrefs(prefs) {
   localStorage.setItem(FILTER_KEY, JSON.stringify({
     vehicle: prefs.vehicle || '',
     track: prefs.track || '',
-    bedingung: prefs.bedingung || 'alle'
+    bedingung: prefs.bedingung || 'alle',
+    view: prefs.view || 'liste'
   }));
 }
 

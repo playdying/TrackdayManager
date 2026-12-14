@@ -253,8 +253,8 @@ describe('getLastSessionForVehicle (Vorlage fürs Setup)', () => {
 describe('Filter der Sessions-Ansicht merken', () => {
   it('bleiben nach Neustart erhalten', () => {
     const storage = createLocalStorage();
-    freshApp(storage).get('saveFilterPrefs')({ vehicle: 'v1', track: 'Most', bedingung: 'nass' });
-    assert.deepEqual(plain(freshApp(storage).get('loadFilterPrefs()')), { vehicle: 'v1', track: 'Most', bedingung: 'nass' });
+    freshApp(storage).get('saveFilterPrefs')({ vehicle: 'v1', track: 'Most', bedingung: 'nass', view: 'analyse' });
+    assert.deepEqual(plain(freshApp(storage).get('loadFilterPrefs()')), { vehicle: 'v1', track: 'Most', bedingung: 'nass', view: 'analyse' });
   });
 
   it('liegen getrennt von den Daten und landen nicht im Export', () => {

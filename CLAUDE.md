@@ -27,7 +27,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v11)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v12)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -80,8 +80,9 @@ sessions[]  → id, vehicleId, datum, uhrzeit, strecke, streckeKm, bedingung,
                bestzeit, notiz
 events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in localStorage)
 ```
-Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht liegen getrennt unter
-`trackday_filter` (`loadFilterPrefs`/`saveFilterPrefs` in data.js) und gehören nicht zum Export.
+Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht (Motorrad, Strecke, Bedingung,
+iPhone-Ansicht Liste/Graphen) liegen getrennt unter `trackday_filter` (`loadFilterPrefs`/`saveFilterPrefs` in data.js)
+und gehören nicht zum Export.
 
 ## Navigation & Bedienung (app.js)
 - Untere Leiste: Motorräder | + | Sessions (Grid `1fr auto 1fr`, Plus genau mittig).
@@ -130,15 +131,23 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
   - Nur Motorrad gefiltert → automatisch eine Gruppe pro Strecke mit ≥ 2 Sessions,
     jeweils mit Streckenname als Überschrift (alphabetisch sortiert)
   - Kein Motorrad gefiltert → keine Charts (Zeiten verschiedener Motorräder nicht vergleichbar)
-- Rundenzeit-Chart pro Gruppe: mind. 2 Sessions mit gültiger Bestzeit
-- **Setup-Vergleich-Karussell** pro Gruppe: direkt unter dem Rundenzeit-Chart, gleiche Größe
-  - Wischen (Touch) oder Pfeile zum Blättern zwischen Parametern
+- **iPhone: Umschalter „Liste | Graphen“** (`_view`, in den Filtern gemerkt, Standard Liste). CSS blendet den
+  anderen Bereich aus; ab 768 px ist beides sichtbar und der Umschalter verschwindet
+- **Graphen vergleichen nur eine Bedingung:** je Strecke Umschalter Trocken/Nass (`_groupCond`, `chartConditions()`),
+  nur sichtbar bei Filter „Alle“ und wenn beide vorkommen. Trocken zuerst
+- Rundenzeit-Graph und Setup-Vergleich einer Strecke teilen die x-Achse (eine Stelle je Session) und die Auswahl:
+  Punkt antippen (`nearestIndex()`) markiert die Session in beiden Graphen mit Ring, Details in `.chart-info`
+  darunter (`_selected` je Strecke). Bestzeit-Session ist in beiden Graphen gelb. Gemeinsame Zeichenfunktion `_drawLineChart`
+- Rundenzeit-Graph: mind. 2 Sessions mit Zeit, sonst Hinweis. Y-Achse runde Zeiten aus `buildTimeAxis()` +
+  `formatTimeTick()` (z.B. 1:50 / 2:00 oder 1:51.5)
+- **Setup-Vergleich** pro Strecke unter dem Rundenzeit-Graph
+  - Pfeile oder Wischen zum Blättern; Tipp auf den Titel öffnet die Auswahlliste aller Werte (Bottom-Sheet)
   - Nur Parameter mit mind. 2 Datenpunkten werden angezeigt
-  - Karussell-Position wird pro Strecke gemerkt (`_setupChartIdxByTrack`), Reset bei Filterwechsel
-  - Y-Achse für Zahlen kommt aus `buildNumericAxis()` (utils.js), auch beim Rundenzeit-Chart.
+  - Position wird pro Strecke gemerkt (`_setupChartIdxByTrack`), Reset bei Filterwechsel
+  - Y-Achse für Zahlen kommt aus `buildNumericAxis()` (utils.js), Kommawerte mit runden Schritten (`niceAxis()`).
     Sind alle Werte gleich, wird der Bereich um den Wert geöffnet (Linie mittig, z.B. 2.1/2.2/2.3 bar)
   - SETUP_PARAMS-Typen:
-    - Standard (float): 4 gleichmäßige Gridlinien, 2 Nachkommastellen
+    - Standard (float): runde Gridlinien (1/2/2,5/5 × 10ⁿ), 2 Nachkommastellen
     - `integer: true`: Gridlinien nur auf ganzen Zahlen
     - `categorical: true` + `categories: [...]`: Text auf Y-Achse, feste Reihenfolge
       (erstes Element oben; Motor Modus: A/B/C, Gasgriff Rolle: 50/RR/45/40/35)
@@ -166,7 +175,7 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v11` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v12` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 

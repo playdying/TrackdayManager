@@ -9,6 +9,9 @@ const ScreenZeiten = (() => {
   let _deleteConfirmId = null;
   let _setupChartIdxByTrack = {};
   let _highlightId = null;
+  let _view = 'liste';          // iPhone: 'liste' oder 'analyse' (Graphen); breit ist beides sichtbar
+  let _groupCond = {};          // Strecke → 'trocken' | 'nass' für die Graphen dieser Strecke
+  let _selected = {};           // Strecke → angetippte Session (in beiden Graphen markiert)
 
   // Nach dem Speichern: diese Session beim nächsten Anzeigen kurz hervorheben und in den Blick scrollen
   function highlight(id) {
@@ -44,14 +47,16 @@ const ScreenZeiten = (() => {
     _filterVehicle = f.vehicle;
     _filterTrack = f.track;
     _filterBedingung = f.bedingung;
+    _view = f.view;
 
     // Gerade gespeicherte Session muss sichtbar sein → Filter, die sie ausblenden, anpassen
     const saved = _highlightId ? getSession(_highlightId) : null;
     if (saved) {
+      _view = 'liste';
       if (_filterVehicle && _filterVehicle !== saved.vehicleId) _filterVehicle = saved.vehicleId;
       if (_filterTrack && _filterTrack !== saved.strecke) _filterTrack = saved.strecke;
       if (_filterBedingung !== 'alle' && _filterBedingung !== saved.bedingung) _filterBedingung = 'alle';
-      saveFilterPrefs({ vehicle: _filterVehicle, track: _filterTrack, bedingung: _filterBedingung });
+      _savePrefs();
     }
 
     const el = document.getElementById('screen-zeiten');
@@ -130,10 +135,15 @@ const ScreenZeiten = (() => {
 
   // Filter merken (übersteht App-Neustart) und Ansicht neu aufbauen
   function _applyFilters() {
-    saveFilterPrefs({ vehicle: _filterVehicle, track: _filterTrack, bedingung: _filterBedingung });
+    _savePrefs();
     _setupChartIdxByTrack = {};
+    _selected = {};
     _renderFilters();
     _renderContent();
+  }
+
+  function _savePrefs() {
+    saveFilterPrefs({ vehicle: _filterVehicle, track: _filterTrack, bedingung: _filterBedingung, view: _view });
   }
 
   function _enableDragScroll(el) {
@@ -189,20 +199,8 @@ const ScreenZeiten = (() => {
     const bestTimes = buildBestTimes(allSessions);
     const overview = buildBestOverview(filtered);
 
+    // filtered ist nach Datum aufsteigend sortiert → Sessions jeder Gruppe auch
     const chartGroups = buildChartGroups(filtered, _filterVehicle, _filterTrack);
-
-    // filtered ist bereits nach Datum aufsteigend sortiert
-    chartGroups.forEach(g => {
-      g.chartData = g.sessions
-        .filter(s => parseTime(s.bestzeit) !== null)
-        .map(s => ({
-          datum: s.datum,
-          uhrzeit: s.uhrzeit,
-          timeSeconds: parseTime(s.bestzeit),
-          bestzeit: s.bestzeit,
-          bedingung: s.bedingung
-        }));
-    });
 
     const _dateOf = x => new Date((x.datum || '') + 'T' + (x.uhrzeit || ''));
     const timelineItems = filtered
@@ -211,22 +209,22 @@ const ScreenZeiten = (() => {
 
     // Drei Bereiche: Handy untereinander (Bestzeiten, Graphen, Liste),
     // ab Tablet-Breite links Bestzeiten + Liste, rechts die Graphen (Raster in app.css)
+    // iPhone: Umschalter Liste / Graphen (CSS blendet den anderen Bereich aus; breit ist beides sichtbar)
     el.classList.toggle('has-charts', chartGroups.length > 0);
+    el.classList.toggle('view-analyse', _view === 'analyse');
     el.innerHTML = `
-      <div class="zeiten-best">${_buildBestBanner(overview)}</div>
+      <div class="zeiten-best">
+        ${_buildBestBanner(overview)}
+        ${chartGroups.length ? `
+        <div class="seg view-toggle">
+          <button class="${_view === 'liste' ? 'active' : ''}" data-view="liste">Liste</button>
+          <button class="${_view === 'analyse' ? 'active' : ''}" data-view="analyse">Graphen</button>
+        </div>` : ''}
+      </div>
 
       ${chartGroups.length ? `
       <div class="zeiten-charts">
-      ${chartGroups.map((g, i) => `
-        ${!_filterTrack ? `
-        <div class="group-title" style="margin-top:${i === 0 ? '0' : '18px'}">${_esc(g.track)}</div>` : ''}
-        ${g.chartData.length >= 2 ? `
-        <div class="chart-container">
-          <div class="card-label">Rundenzeiten, älteste links</div>
-          <canvas class="zeiten-chart" data-group="${i}" height="160"></canvas>
-        </div>` : ''}
-        <div class="setup-chart-wrapper" data-group="${i}"></div>
-      `).join('')}
+        ${chartGroups.map((g, i) => _buildChartGroup(g, i)).join('')}
       </div>` : ''}
 
       <div class="zeiten-list">
@@ -243,6 +241,14 @@ const ScreenZeiten = (() => {
       `}
       <div style="height:8px"></div>
       </div>`;
+
+    el.querySelectorAll('[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        _view = btn.dataset.view;
+        _savePrefs();
+        _renderContent();
+      });
+    });
 
     // Zeile der Bestzeiten-Übersicht antippen → auf Motorrad + Strecke filtern
     el.querySelectorAll('[data-best-track]').forEach(row => {
@@ -310,230 +316,287 @@ const ScreenZeiten = (() => {
       _highlightId = null;
     }
 
-    // Draw lap time charts (one per group)
-    el.querySelectorAll('canvas.zeiten-chart').forEach(cv => {
-      const g = chartGroups[Number(cv.dataset.group)];
-      if (g && g.chartData.length >= 2) _drawChart(cv, g.chartData);
-    });
-
-    // Draw setup comparison carousels (one per group)
-    chartGroups.forEach((g, i) => _renderSetupCarousel(g.sessions, i, g.track));
+    // Graphen erst zeichnen, wenn sie sichtbar sind (Canvas braucht die echte Breite)
+    chartGroups.forEach((g, i) => _renderGroupCharts(g, i));
   }
 
-  // ── Setup Chart Carousel ──
+  // ── Graphen je Strecke ──
+  // Rundenzeit- und Setup-Graph einer Strecke teilen sich die x-Achse (eine Stelle je Session) und die Auswahl:
+  // Ein angetippter Punkt ist in beiden Graphen markiert. Verglichen wird nur innerhalb einer Bedingung.
 
-  function _renderSetupCarousel(sessions, groupIdx, trackKey) {
-    const wrapper = document.querySelector(`.setup-chart-wrapper[data-group="${groupIdx}"]`);
-    if (!wrapper) return;
+  const _condOf = s => (s.bedingung === 'nass' ? 'nass' : 'trocken');
 
-    // Filter to params that have >= 2 data points
-    const activeParams = SETUP_PARAMS.filter(p => {
-      if (p.categorical) return sessions.filter(s => getRawValue(s, p.key) !== null).length >= 2;
-      return sessions.filter(s => getNumericValue(s, p.key) !== null).length >= 2;
+  function _buildChartGroup(g, i) {
+    const conds = chartConditions(g.sessions);
+    if (_filterBedingung !== 'alle') _groupCond[g.track] = _filterBedingung;
+    if (!conds.available.includes(_groupCond[g.track])) _groupCond[g.track] = conds.initial;
+    const cond = _groupCond[g.track];
+    const showCondToggle = _filterBedingung === 'alle' && conds.available.length > 1;
+
+    return `
+      <div class="chart-group" data-group="${i}" style="margin-top:${i === 0 ? '0' : '22px'}">
+        ${!_filterTrack || showCondToggle ? `
+        <div class="chart-group-head">
+          <div class="group-title">${!_filterTrack ? _esc(g.track) : ''}</div>
+          ${showCondToggle ? `
+          <div class="seg seg-small">
+            <button class="${cond === 'trocken' ? 'active' : ''}" data-group-cond="trocken">Trocken</button>
+            <button class="${cond === 'nass' ? 'active' : ''}" data-group-cond="nass">Nass</button>
+          </div>` : ''}
+        </div>` : ''}
+        <div class="chart-container lap-chart">
+          <div class="card-label">Rundenzeiten ${cond}, älteste links</div>
+          <canvas class="zeiten-chart" height="160"></canvas>
+          <div class="chart-info"></div>
+        </div>
+        <div class="setup-chart-wrapper"></div>
+      </div>`;
+  }
+
+  function _renderGroupCharts(g, i) {
+    const wrap = document.querySelector(`.chart-group[data-group="${i}"]`);
+    if (!wrap || !wrap.offsetWidth) return; // ausgeblendet (iPhone, Ansicht „Liste“)
+
+    wrap.querySelectorAll('[data-group-cond]').forEach(btn => {
+      btn.onclick = () => {
+        _groupCond[g.track] = btn.dataset.groupCond;
+        delete _selected[g.track];
+        _setupChartIdxByTrack[g.track] = _setupChartIdxByTrack[g.track] || 0;
+        wrap.outerHTML = _buildChartGroup(g, i);
+        _renderGroupCharts(g, i);
+      };
     });
 
-    if (activeParams.length === 0) return;
+    const cond = _groupCond[g.track];
+    const sessions = g.sessions.filter(s => _condOf(s) === cond);
+    const timed = sessions.filter(s => parseTime(s.bestzeit) !== null);
+    const best = timed.reduce((a, b) => (!a || parseTime(b.bestzeit) < parseTime(a.bestzeit) ? b : a), null);
+    const ctx = {
+      track: g.track,
+      sessions,
+      bestId: best?.id || null,
+      redraw: () => _renderGroupCharts(g, i)
+    };
 
-    // Clamp index (per track)
-    let idx = _setupChartIdxByTrack[trackKey] || 0;
+    // Rundenzeiten
+    const lapBox = wrap.querySelector('.lap-chart');
+    if (timed.length >= 2) {
+      const times = timed.map(s => parseTime(s.bestzeit));
+      const axis = buildTimeAxis(times);
+      _drawLineChart(lapBox.querySelector('canvas'), ctx, {
+        points: timed.map(s => ({ idx: sessions.indexOf(s), value: parseTime(s.bestzeit), session: s })),
+        min: axis.min, max: axis.max, ticks: axis.ticks,
+        fmtY: t => formatTimeTick(t, axis.step)
+      });
+      _setInfo(lapBox, ctx, s => s.bestzeit || 'ohne Zeit');
+    } else {
+      lapBox.querySelector('canvas').remove();
+      lapBox.querySelector('.chart-info').textContent =
+        `Für einen Verlauf braucht es mindestens 2 Sessions ${cond} mit Zeit.`;
+    }
+
+    _renderSetupCarousel(wrap.querySelector('.setup-chart-wrapper'), ctx);
+  }
+
+  // Zeile unter dem Graphen: Details zum angetippten Punkt
+  function _setInfo(box, ctx, valueOf) {
+    const info = box.querySelector('.chart-info');
+    const sel = ctx.sessions.find(s => s.id === _selected[ctx.track]);
+    if (!sel) {
+      info.textContent = 'Punkt antippen für Details';
+      info.classList.remove('has-selection');
+      return;
+    }
+    const parts = [_formatDate(sel.datum) + (sel.uhrzeit ? ' ' + sel.uhrzeit : ''), valueOf(sel)];
+    if (sel.bestzeit && !valueOf(sel).includes(sel.bestzeit)) parts.push('Runde ' + sel.bestzeit);
+    info.textContent = parts.join(' · ') + (sel.id === ctx.bestId ? '  ★ Bestzeit' : '');
+    info.classList.add('has-selection');
+  }
+
+  // ── Setup-Vergleich ──
+
+  function _renderSetupCarousel(wrapper, ctx) {
+    const { sessions, track } = ctx;
+    const activeParams = SETUP_PARAMS.filter(p => p.categorical
+      ? sessions.filter(s => getRawValue(s, p.key) !== null).length >= 2
+      : sessions.filter(s => getNumericValue(s, p.key) !== null).length >= 2);
+
+    if (activeParams.length === 0) { wrapper.innerHTML = ''; return; }
+
+    let idx = _setupChartIdxByTrack[track] || 0;
     if (idx >= activeParams.length || idx < 0) idx = 0;
-    _setupChartIdxByTrack[trackKey] = idx;
+    _setupChartIdxByTrack[track] = idx;
 
     const current = activeParams[idx];
     const hasPrev = idx > 0;
     const hasNext = idx < activeParams.length - 1;
-
     const goTo = newIdx => {
-      _setupChartIdxByTrack[trackKey] = newIdx;
-      _renderSetupCarousel(sessions, groupIdx, trackKey);
+      _setupChartIdxByTrack[track] = newIdx;
+      _renderSetupCarousel(wrapper, ctx);
     };
 
     wrapper.innerHTML = `
       <div class="chart-container">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-          <button class="btn-icon setup-prev" style="opacity:${hasPrev ? 1 : 0.25};flex-shrink:0" ${hasPrev ? '' : 'disabled'}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="15 18 9 12 15 6"/>
-            </svg>
+        <div class="setup-chart-head">
+          <button class="btn-icon setup-prev" ${hasPrev ? '' : 'disabled'} aria-label="Vorheriger Setup-Wert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <div style="text-align:center;flex:1;padding:0 8px">
-            <div class="card-label" style="margin-bottom:0">
-              Setup-Vergleich ${idx + 1} von ${activeParams.length}
-            </div>
-            <div style="font-size:15px;font-weight:600;color:var(--text);margin-top:2px">
-              ${_esc(current.label)}${current.unit ? `<span style="color:var(--text-muted);font-weight:400"> (${current.unit})</span>` : ''}
-            </div>
-          </div>
-          <button class="btn-icon setup-next" style="opacity:${hasNext ? 1 : 0.25};flex-shrink:0" ${hasNext ? '' : 'disabled'}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6"/>
-            </svg>
+          <button class="setup-picker" aria-label="Setup-Wert wählen">
+            <span class="card-label" style="margin-bottom:0">Setup-Vergleich ${idx + 1} von ${activeParams.length}</span>
+            <span class="setup-picker-label">
+              ${_esc(current.label)}${current.unit ? `<span class="setup-picker-unit"> (${current.unit})</span>` : ''}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+          </button>
+          <button class="btn-icon setup-next" ${hasNext ? '' : 'disabled'} aria-label="Nächster Setup-Wert">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
         <canvas class="setup-chart" height="160"></canvas>
-        <div style="display:flex;justify-content:center;align-items:center;gap:5px;margin-top:10px;flex-wrap:wrap">
-          ${activeParams.map((_, i) => `
-            <div style="height:5px;border-radius:3px;background:${i === idx ? 'var(--accent)' : 'var(--border)'};width:${i === idx ? '16px' : '5px'};transition:all 0.2s"></div>
-          `).join('')}
-        </div>
+        <div class="chart-info"></div>
       </div>`;
 
-    // Navigation buttons
-    wrapper.querySelector('.setup-prev')?.addEventListener('click', () => {
-      if (idx > 0) goTo(idx - 1);
-    });
-    wrapper.querySelector('.setup-next')?.addEventListener('click', () => {
-      if (idx < activeParams.length - 1) goTo(idx + 1);
+    wrapper.querySelector('.setup-prev').addEventListener('click', () => hasPrev && goTo(idx - 1));
+    wrapper.querySelector('.setup-next').addEventListener('click', () => hasNext && goTo(idx + 1));
+    wrapper.querySelector('.setup-picker').addEventListener('click', () => {
+      const options = activeParams.map((p, n) => ({ label: p.label + (p.unit ? ` (${p.unit})` : ''), value: String(n) }));
+      _openFilterSheet('Setup-Wert', options, String(idx), val => goTo(Number(val)));
     });
 
-    // Touch / swipe support
+    // Wischen zum Blättern
     const container = wrapper.querySelector('.chart-container');
     let touchStartX = 0;
-    container.addEventListener('touchstart', e => {
-      touchStartX = e.touches[0].clientX;
-    }, { passive: true });
+    container.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
     container.addEventListener('touchend', e => {
       const diff = touchStartX - e.changedTouches[0].clientX;
       if (Math.abs(diff) > 50) {
-        if (diff > 0 && idx < activeParams.length - 1) goTo(idx + 1);
-        if (diff < 0 && idx > 0) goTo(idx - 1);
+        if (diff > 0 && hasNext) goTo(idx + 1);
+        if (diff < 0 && hasPrev) goTo(idx - 1);
       }
     }, { passive: true });
 
-    // Prepare data for chart (sorted oldest → newest, only sessions with this param)
-    let chartSessions, numToLabel = null, yRange = null;
-
+    const unit = current.unit ? ' ' + current.unit : '';
+    let points, axis, fmtY, labelOf;
     if (current.categorical) {
-      const rawSessions = sessions
-        .filter(s => getRawValue(s, current.key) !== null)
-        .sort(compareSessionDateTime);
-      // Feste Kategorien falls definiert (z.B. ['A','B','C']), sonst aus den Daten ableiten
       const categories = current.categories
         ? current.categories.slice()
-        : [...new Set(rawSessions.map(s => getRawValue(s, current.key)))].sort();
+        : [...new Set(sessions.map(s => getRawValue(s, current.key)).filter(v => v !== null))].sort();
       const scale = buildCategoryScale(categories);
-      numToLabel = scale.numToLabel;
-      yRange = scale.yRange;
-      chartSessions = rawSessions.map(s => ({
-        datum: s.datum,
-        value: scale.valueToNum[getRawValue(s, current.key)] ?? 0
-      }));
+      points = sessions
+        .filter(s => getRawValue(s, current.key) !== null)
+        .map(s => ({ idx: sessions.indexOf(s), value: scale.valueToNum[getRawValue(s, current.key)] ?? 0, session: s }));
+      axis = { min: scale.yRange[0], max: scale.yRange[1], ticks: Object.keys(scale.numToLabel).map(Number).sort((a, b) => b - a) };
+      fmtY = v => scale.numToLabel[v] ?? String(v);
+      labelOf = s => `${getRawValue(s, current.key) ?? '—'}`;
     } else {
-      chartSessions = sessions
+      points = sessions
         .filter(s => getNumericValue(s, current.key) !== null)
-        .sort(compareSessionDateTime)
-        .map(s => ({ datum: s.datum, value: getNumericValue(s, current.key) }));
+        .map(s => ({ idx: sessions.indexOf(s), value: getNumericValue(s, current.key), session: s }));
+      axis = buildNumericAxis(points.map(p => p.value), current.integer || false);
+      fmtY = v => (Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString()) + unit;
+      labelOf = s => {
+        const v = getNumericValue(s, current.key);
+        return v === null ? '—' : `${parseFloat(v.toFixed(2))}${unit}`;
+      };
     }
 
-    const canvas = wrapper.querySelector('canvas.setup-chart');
-    if (canvas) _drawSetupChart(canvas, chartSessions, current.unit, numToLabel, current.integer || false, yRange);
+    _drawLineChart(wrapper.querySelector('canvas'), ctx, { points, min: axis.min, max: axis.max, ticks: axis.ticks, fmtY });
+    _setInfo(container, ctx, labelOf);
   }
 
-  function _drawSetupChart(canvas, data, unit, numToLabel = null, integer = false, yRange = null) {
+  // ── Linien-Graph (Rundenzeiten und Setup-Werte) ──
+  // x: eine Stelle je Session der Strecke (gleich in beiden Graphen), y: Wert. Bestzeit-Session gelb,
+  // angetippte Session mit hellem Ring. Antippen wählt den nächsten Punkt.
+
+  function _drawLineChart(canvas, ctx, { points, min, max, ticks, fmtY }) {
+    if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const W = rect.width || canvas.parentElement.clientWidth - 32;
+    const W = canvas.getBoundingClientRect().width;
+    if (!W) return;
     const H = 160;
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     canvas.style.height = H + 'px';
 
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
+    const c = canvas.getContext('2d');
+    c.scale(dpr, dpr);
     const C = _chartColors();
 
     const pad = { top: 16, right: 16, bottom: 36, left: 64 };
     const cW = W - pad.left - pad.right;
     const cH = H - pad.top - pad.bottom;
+    const n = ctx.sessions.length;
+    const range = max - min || 1;
+    const inset = 14; // Abstand der äußeren Punkte zur Beschriftung und zum Rand
+    const toX = i => pad.left + inset + (n <= 1 ? (cW - 2 * inset) / 2 : (i / (n - 1)) * (cW - 2 * inset));
+    const toY = v => pad.top + ((max - v) / range) * cH;
 
-    const values = data.map(d => d.value);
-    let minV, maxV, ticks;
-    if (numToLabel) {
-      // Kategorisch: alle definierten Stufen als Gitterlinien, auch wenn nicht alle vorkommen
-      [minV, maxV] = yRange;
-      ticks = Object.keys(numToLabel).map(Number).sort((a, b) => b - a);
-    } else {
-      ({ min: minV, max: maxV, ticks } = buildNumericAxis(values, integer));
-    }
-    const rangeV = maxV - minV || 1;
-
-    const toX = i => pad.left + (i / Math.max(data.length - 1, 1)) * cW;
-    const toY = v => pad.top + ((maxV - v) / rangeV) * cH;
-
-    const fmtVal = v => {
-      if (numToLabel) return numToLabel[v] ?? String(v);
-      const num = Number.isInteger(v) ? String(v) : parseFloat(v.toFixed(2)).toString();
-      return num + (unit ? ' ' + unit : '');
-    };
-
-    // Grid lines + Y labels
-    ctx.strokeStyle = C.border;
-    ctx.lineWidth = 1;
-    ctx.fillStyle = C.muted;
-    ctx.font = `12px 'Barlow', sans-serif`;
-    ctx.textAlign = 'right';
+    // Gitter + y-Beschriftung
+    c.strokeStyle = C.border;
+    c.lineWidth = 1;
+    c.fillStyle = C.muted;
+    c.font = `12px 'Barlow', sans-serif`;
+    c.textAlign = 'right';
     ticks.forEach(v => {
       const y = toY(v);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(W - pad.right, y);
-      ctx.stroke();
-      ctx.fillText(fmtVal(v), pad.left - 4, y + 4);
+      c.beginPath();
+      c.moveTo(pad.left, y);
+      c.lineTo(W - pad.right, y);
+      c.stroke();
+      c.fillText(fmtY(v), pad.left - 6, y + 4);
     });
 
-    // X labels (dates)
-    ctx.fillStyle = C.muted;
-    ctx.font = `12px 'Barlow', sans-serif`;
-    ctx.textAlign = 'center';
-    const step = Math.max(1, Math.floor(data.length / 4));
-    data.forEach((d, i) => {
-      if (i % step === 0 || i === data.length - 1) {
-        ctx.fillText(_shortDate(d.datum), toX(i), H - 6);
-      }
+    // x-Beschriftung: Datum, höchstens etwa 4 Stück
+    c.textAlign = 'center';
+    const step = Math.max(1, Math.ceil(n / 4));
+    ctx.sessions.forEach((s, i) => {
+      if (i % step === 0 || i === n - 1) c.fillText(_shortDate(s.datum), toX(i), H - 8);
     });
 
-    if (data.length < 2) {
-      // Single point — just a dot in the center
-      ctx.fillStyle = C.accent;
-      ctx.strokeStyle = C.accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pad.left + cW / 2, pad.top + cH / 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-      return;
+    if (points.length >= 2) {
+      c.strokeStyle = C.accent;
+      c.lineWidth = 2;
+      c.lineJoin = 'round';
+      c.beginPath();
+      points.forEach((p, k) => (k === 0 ? c.moveTo(toX(p.idx), toY(p.value)) : c.lineTo(toX(p.idx), toY(p.value))));
+      c.stroke();
+
+      c.fillStyle = C.accentFill;
+      c.lineTo(toX(points[points.length - 1].idx), H - pad.bottom);
+      c.lineTo(toX(points[0].idx), H - pad.bottom);
+      c.closePath();
+      c.fill();
     }
 
-    // Line
-    ctx.strokeStyle = C.accent;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    data.forEach((d, i) => {
-      i === 0 ? ctx.moveTo(toX(i), toY(d.value)) : ctx.lineTo(toX(i), toY(d.value));
+    const selectedId = _selected[ctx.track];
+    points.forEach(p => {
+      const x = toX(p.idx), y = toY(p.value);
+      const isBest = p.session.id === ctx.bestId;
+      if (p.session.id === selectedId) {
+        c.strokeStyle = C.text;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(x, y, 10, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.fillStyle = isBest ? C.highlight : C.surface2;
+      c.strokeStyle = isBest ? C.highlight : C.accent;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
     });
-    ctx.stroke();
 
-    // Fill under line
-    ctx.fillStyle = C.accentFill;
-    ctx.beginPath();
-    data.forEach((d, i) => {
-      i === 0 ? ctx.moveTo(toX(i), toY(d.value)) : ctx.lineTo(toX(i), toY(d.value));
-    });
-    ctx.lineTo(toX(data.length - 1), H - pad.bottom);
-    ctx.lineTo(toX(0), H - pad.bottom);
-    ctx.closePath();
-    ctx.fill();
-
-    // Dots
-    data.forEach((d, i) => {
-      ctx.fillStyle = C.surface2;
-      ctx.strokeStyle = C.accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(toX(i), toY(d.value), 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
+    // Antippen: nächsten Punkt wählen, beide Graphen der Strecke neu zeichnen
+    canvas.onclick = e => {
+      const rect = canvas.getBoundingClientRect();
+      const k = nearestIndex(points.map(p => toX(p.idx)), e.clientX - rect.left);
+      if (k < 0) return;
+      const id = points[k].session.id;
+      _selected[ctx.track] = _selected[ctx.track] === id ? undefined : id;
+      ctx.redraw();
+    };
   }
 
   // ── Filter Sheet ──
@@ -714,94 +777,6 @@ const ScreenZeiten = (() => {
     return value + ' ' + unit;
   }
 
-  // ── Lap Time Chart ──
-
-  function _drawChart(canvas, data) {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const W = rect.width || canvas.parentElement.clientWidth - 32;
-    const H = 160;
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    canvas.style.height = H + 'px';
-
-    const ctx = canvas.getContext('2d');
-    ctx.scale(dpr, dpr);
-    const C = _chartColors();
-
-    const pad = { top: 16, right: 16, bottom: 36, left: 62 };
-    const cW = W - pad.left - pad.right;
-    const cH = H - pad.top - pad.bottom;
-
-    const times = data.map(d => d.timeSeconds);
-    const minT = Math.min(...times);
-    const axis = buildNumericAxis(times, false);
-    const maxT = axis.max;
-    const rangeT = axis.max - axis.min || 1;
-
-    const toX = i => pad.left + (i / (data.length - 1)) * cW;
-    const toY = t => pad.top + ((maxT - t) / rangeT) * cH;
-
-    // Grid lines + Y labels
-    ctx.strokeStyle = C.border;
-    ctx.lineWidth = 1;
-    ctx.fillStyle = C.muted;
-    ctx.font = `12px 'Barlow', sans-serif`;
-    ctx.textAlign = 'right';
-    axis.ticks.forEach(t => {
-      const y = toY(t);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(W - pad.right, y);
-      ctx.stroke();
-      ctx.fillText(formatTime(t), pad.left - 6, y + 4);
-    });
-
-    // X labels (dates)
-    ctx.fillStyle = C.muted;
-    ctx.font = `12px 'Barlow', sans-serif`;
-    ctx.textAlign = 'center';
-    const step = Math.max(1, Math.floor(data.length / 4));
-    data.forEach((d, i) => {
-      if (i % step === 0 || i === data.length - 1) {
-        ctx.fillText(_shortDate(d.datum), toX(i), H - 6);
-      }
-    });
-
-    // Line
-    ctx.strokeStyle = C.accent;
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    data.forEach((d, i) => {
-      i === 0 ? ctx.moveTo(toX(i), toY(d.timeSeconds)) : ctx.lineTo(toX(i), toY(d.timeSeconds));
-    });
-    ctx.stroke();
-
-    // Fill under line
-    ctx.fillStyle = C.accentFill;
-    ctx.beginPath();
-    data.forEach((d, i) => {
-      i === 0 ? ctx.moveTo(toX(i), toY(d.timeSeconds)) : ctx.lineTo(toX(i), toY(d.timeSeconds));
-    });
-    ctx.lineTo(toX(data.length - 1), H - pad.bottom);
-    ctx.lineTo(toX(0), H - pad.bottom);
-    ctx.closePath();
-    ctx.fill();
-
-    // Dots
-    data.forEach((d, i) => {
-      const isBest = d.timeSeconds === minT;
-      ctx.fillStyle = isBest ? C.highlight : C.surface2;
-      ctx.strokeStyle = isBest ? C.highlight : C.accent;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(toX(i), toY(d.timeSeconds), isBest ? 6 : 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    });
-  }
-
   // ── Helpers ──
 
   // Canvas kennt keine CSS-Variablen — Farben beim Zeichnen aus :root lesen, damit sie nur in app.css stehen.
@@ -812,6 +787,7 @@ const ScreenZeiten = (() => {
       accent: v('--accent'),
       accentFill: `rgba(${v('--accent-rgb')}, 0.10)`,
       highlight: v('--highlight'),
+      text: v('--text'),
       border: v('--border'),
       muted: v('--text-muted'),
       surface2: v('--surface-2')

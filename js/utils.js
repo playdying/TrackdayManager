@@ -86,7 +86,58 @@ function buildNumericAxis(values, integer) {
     return { min, max, ticks: [...ticks].sort((a, b) => b - a) };
   }
 
-  return { min, max, ticks: [0, 1, 2, 3].map(i => clean(max - (i / 3) * range)) };
+  return niceAxis(min, max);
+}
+
+// Achse mit runden Schritten (1, 2, 2,5 oder 5 × Zehnerpotenz), etwa targetTicks Linien.
+// Bereich wird auf ganze Schritte erweitert, Beschriftungen absteigend (oberste zuerst).
+function niceAxis(min, max, targetTicks = 4) {
+  const clean = x => Math.round(x * 1e9) / 1e9;
+  const raw = (max - min) / Math.max(targetTicks - 1, 1);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const norm = raw / mag;
+  const step = clean((norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag);
+  const lo = clean(Math.floor(clean(min / step)) * step);
+  const hi = clean(Math.ceil(clean(max / step)) * step);
+  const ticks = [];
+  for (let v = hi; v >= lo - step / 2; v = clean(v - step)) ticks.push(v);
+  return { min: lo, max: hi, ticks, step };
+}
+
+// Y-Achse für Rundenzeiten in Sekunden: runde Werte wie 1:50 / 2:00 statt 1:56.992.
+// Gleiche Zeiten → ±1 Sekunde, damit die Linie mittig liegt.
+function buildTimeAxis(times) {
+  const min = Math.min(...times);
+  const max = Math.max(...times);
+  return min === max ? niceAxis(min - 1, max + 1, 3) : niceAxis(min, max);
+}
+
+// Beschriftung einer Zeit-Achse: nur so viele Nachkommastellen, wie die Schrittweite braucht.
+// formatTimeTick(110, 10) → '1:50', formatTimeTick(102.5, 0.5) → '1:42.5'
+function formatTimeTick(seconds, step) {
+  const places = step >= 1 ? 0 : (String(step).split('.')[1] || '').length;
+  const total = Number(seconds.toFixed(places));
+  const m = Math.floor(total / 60);
+  const s = (total - m * 60).toFixed(places);
+  return `${m}:${s.padStart(places ? places + 3 : 2, '0')}`;
+}
+
+// Graphen einer Strecke vergleichen nur Sessions einer Bedingung (nass ist viel langsamer).
+// Liefert die vorhandenen Bedingungen und welche zuerst gezeigt wird (trocken, sofern vorhanden).
+function chartConditions(sessions) {
+  const available = ['trocken', 'nass'].filter(c =>
+    sessions.some(s => (s.bedingung === 'nass' ? 'nass' : 'trocken') === c));
+  return { available, initial: available[0] || 'trocken' };
+}
+
+// Index des Punkts, dessen x-Position am nächsten an x liegt (Antippen eines Graphen).
+function nearestIndex(xs, x) {
+  let best = -1, dist = Infinity;
+  xs.forEach((px, i) => {
+    const d = Math.abs(px - x);
+    if (d < dist) { dist = d; best = i; }
+  });
+  return best;
 }
 
 // Kategorien von oben nach unten (erstes Element = höchster Wert = oben im Chart).
@@ -177,7 +228,9 @@ function resolveFilters(saved, vehicleIds, tracks) {
   if (!vehicle && vehicleIds.length === 1) vehicle = vehicleIds[0];
   const track = tracks.includes(s.track) ? s.track : '';
   const bedingung = ['alle', 'trocken', 'nass'].includes(s.bedingung) ? s.bedingung : 'alle';
-  return { vehicle, track, bedingung };
+  // iPhone: Liste oder Graphen (Analyse) — Liste zuerst, die braucht man an der Strecke
+  const view = s.view === 'analyse' ? 'analyse' : 'liste';
+  return { vehicle, track, bedingung, view };
 }
 
 // ── −/+ Tasten im Setup ──

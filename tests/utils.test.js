@@ -9,9 +9,11 @@ const {
   compareSessionDateTime, buildCategoryScale, buildChartGroups, buildNumericAxis,
   bestTimeKey, buildBestTimes, bestTimeDelta, buildBestOverview,
   recentTracks, localDateString, resolveFilters, countLabel,
-  stepValue, valueChanged
+  stepValue, valueChanged,
+  niceAxis, buildTimeAxis, formatTimeTick, chartConditions, nearestIndex
 } = Object.fromEntries([
   'stepValue', 'valueChanged',
+  'niceAxis', 'buildTimeAxis', 'formatTimeTick', 'chartConditions', 'nearestIndex',
   'parseTime', 'formatTime', 'formatBestzeitInput',
   'getRawValue', 'getNumericValue',
   'compareSessionDateTime', 'buildCategoryScale', 'buildChartGroups', 'buildNumericAxis',
@@ -176,8 +178,16 @@ describe('buildNumericAxis (Y-Achse der Graphen)', () => {
     }
   });
 
-  it('unterschiedliche Kommawerte: 4 gleichmäßige Linien von Max bis Min', () => {
-    assert.deepEqual(axis([2.0, 2.3], false), { min: 2, max: 2.3, ticks: [2.3, 2.2, 2.1, 2] });
+  it('unterschiedliche Kommawerte: runde Schritte von Max bis Min', () => {
+    const a = axis([2.0, 2.3], false);
+    assert.deepEqual(a.ticks, [2.3, 2.2, 2.1, 2]);
+    assert.equal(a.min, 2);
+    assert.equal(a.max, 2.3);
+  });
+
+  it('Reifendruck 2,1 bis 2,3: keine krummen Werte wie 2,23', () => {
+    const { ticks } = axis([2.1, 2.2, 2.3], false);
+    assert.ok(ticks.every(t => Math.round(t * 20) === t * 20), `Ticks: ${ticks}`);
   });
 
   it('unterschiedliche Ganzzahlen: nur ganze Zahlen auf der Achse', () => {
@@ -323,7 +333,12 @@ describe('resolveFilters (gespeicherte Filter der Sessions-Ansicht)', () => {
   const tracks = ['Oschersleben', 'Assen IDM Kurs'];
 
   it('ein einziges Motorrad ist automatisch gewählt', () => {
-    assert.deepEqual(plain(resolveFilters({}, ['v1'], tracks)), { vehicle: 'v1', track: '', bedingung: 'alle' });
+    assert.deepEqual(plain(resolveFilters({}, ['v1'], tracks)), { vehicle: 'v1', track: '', bedingung: 'alle', view: 'liste' });
+  });
+
+  it('iPhone-Ansicht: Liste als Standard, Analyse wird gemerkt', () => {
+    assert.equal(resolveFilters({ view: 'analyse' }, [], []).view, 'analyse');
+    assert.equal(resolveFilters({ view: 'quatsch' }, [], []).view, 'liste');
   });
 
   it('bei mehreren Motorrädern ohne gespeicherte Auswahl bleibt es bei allen', () => {
@@ -331,13 +346,13 @@ describe('resolveFilters (gespeicherte Filter der Sessions-Ansicht)', () => {
   });
 
   it('übernimmt gültige gespeicherte Filter', () => {
-    const saved = { vehicle: 'v2', track: 'Assen IDM Kurs', bedingung: 'nass' };
+    const saved = { vehicle: 'v2', track: 'Assen IDM Kurs', bedingung: 'nass', view: 'analyse' };
     assert.deepEqual(plain(resolveFilters(saved, ['v1', 'v2'], tracks)), saved);
   });
 
   it('verwirft gelöschte Motorräder, unbekannte Strecken und ungültige Bedingungen', () => {
     const saved = { vehicle: 'weg', track: 'Spa', bedingung: 'matsch' };
-    assert.deepEqual(plain(resolveFilters(saved, ['v1', 'v2'], tracks)), { vehicle: '', track: '', bedingung: 'alle' });
+    assert.deepEqual(plain(resolveFilters(saved, ['v1', 'v2'], tracks)), { vehicle: '', track: '', bedingung: 'alle', view: 'liste' });
   });
 
   it('kommt mit fehlenden gespeicherten Daten zurecht', () => {
@@ -380,6 +395,82 @@ describe('stepValue (−/+ Tasten im Setup)', () => {
 
   it('versteht Komma als Dezimaltrenner', () => {
     assert.equal(stepValue('2,3', 1, 0.05), 2.35);
+  });
+});
+
+describe('niceAxis / buildTimeAxis (runde Achsenwerte)', () => {
+  it('Rundenzeiten trocken und nass: volle 10 Sekunden', () => {
+    const a = plain(buildTimeAxis([111.102, 112.34, 128.771]));
+    assert.equal(a.step, 10);
+    assert.deepEqual(a.ticks, [130, 120, 110]);
+  });
+
+  it('enge Zeiten: ganze Sekunden', () => {
+    const a = plain(buildTimeAxis([102.87, 104.512]));
+    assert.equal(a.step, 1);
+    assert.deepEqual(a.ticks, [105, 104, 103, 102]);
+  });
+
+  it('sehr enge Zeiten: Zehntel', () => {
+    const a = plain(buildTimeAxis([102.87, 103.1]));
+    assert.ok(a.step < 1);
+    assert.ok(a.min <= 102.87 && a.max >= 103.1);
+  });
+
+  it('gleiche Zeiten: Bereich um den Wert herum', () => {
+    const a = plain(buildTimeAxis([100, 100]));
+    assert.ok(a.min < 100 && a.max > 100);
+  });
+
+  it('der Bereich umfasst immer alle Werte', () => {
+    for (const [lo, hi] of [[1.7, 2.35], [12, 17], [0.3, 0.9], [318, 322]]) {
+      const a = niceAxis(lo, hi);
+      assert.ok(a.min <= lo && a.max >= hi, `${lo}–${hi}: ${a.min}–${a.max}`);
+    }
+  });
+});
+
+describe('formatTimeTick (Beschriftung der Zeit-Achse)', () => {
+  it('volle Sekunden ohne Nachkommastellen', () => {
+    assert.equal(formatTimeTick(110, 10), '1:50');
+    assert.equal(formatTimeTick(120, 10), '2:00');
+    assert.equal(formatTimeTick(62, 1), '1:02');
+  });
+
+  it('Zehntel und Hundertstel je nach Schrittweite', () => {
+    assert.equal(formatTimeTick(102.5, 0.5), '1:42.5');
+    assert.equal(formatTimeTick(102.25, 0.25), '1:42.25');
+    assert.equal(formatTimeTick(61.1, 0.1), '1:01.1');
+  });
+
+  it('rundet nicht auf 1:60', () => {
+    assert.equal(formatTimeTick(119.9999, 1), '2:00');
+  });
+});
+
+describe('chartConditions (Graphen trennen trocken und nass)', () => {
+  it('beide vorhanden: trocken zuerst', () => {
+    const c = plain(chartConditions([{ bedingung: 'nass' }, { bedingung: 'trocken' }]));
+    assert.deepEqual(c, { available: ['trocken', 'nass'], initial: 'trocken' });
+  });
+
+  it('nur nass: nass zuerst', () => {
+    assert.equal(chartConditions([{ bedingung: 'nass' }]).initial, 'nass');
+  });
+
+  it('alte Sessions ohne Bedingung zählen als trocken', () => {
+    assert.deepEqual(plain(chartConditions([{}])).available, ['trocken']);
+  });
+});
+
+describe('nearestIndex (Punkt im Graphen antippen)', () => {
+  it('findet den nächsten Punkt', () => {
+    assert.equal(nearestIndex([10, 100, 200], 90), 1);
+    assert.equal(nearestIndex([10, 100, 200], 190), 2);
+  });
+
+  it('ohne Punkte -1', () => {
+    assert.equal(nearestIndex([], 50), -1);
   });
 });
 
