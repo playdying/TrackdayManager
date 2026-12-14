@@ -10,6 +10,7 @@ Sprache: Deutsch. Design: Dark Theme.
 **Live:** https://playdying.github.io/TrackdayManager/TrackdayManager.html
 **Lokal:** `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html (oder `TrackdayManager.html` per Doppelklick öffnen, dann ohne Service Worker).
 **PWA:** Als Homescreen-App installierbar (iOS Safari: Teilen → Zum Home-Bildschirm).
+**Git:** Einziger Branch ist `master` — Standard-Branch auf GitHub und Quelle für GitHub Pages. Keinen `main` anlegen.
 
 ## Projektstruktur
 ```
