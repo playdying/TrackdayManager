@@ -400,6 +400,7 @@ const ScreenZeiten = (() => {
 
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
+    const C = _chartColors();
 
     const pad = { top: 16, right: 16, bottom: 36, left: 56 };
     const cW = W - pad.left - pad.right;
@@ -426,9 +427,9 @@ const ScreenZeiten = (() => {
     };
 
     // Grid lines + Y labels
-    ctx.strokeStyle = '#2a2e3d';
+    ctx.strokeStyle = C.border;
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#9aa0bb';
+    ctx.fillStyle = C.muted;
     ctx.font = `10px 'Barlow', sans-serif`;
     ctx.textAlign = 'right';
     ticks.forEach(v => {
@@ -441,7 +442,7 @@ const ScreenZeiten = (() => {
     });
 
     // X labels (dates)
-    ctx.fillStyle = '#9aa0bb';
+    ctx.fillStyle = C.muted;
     ctx.font = `10px 'Barlow', sans-serif`;
     ctx.textAlign = 'center';
     const step = Math.max(1, Math.floor(data.length / 4));
@@ -453,8 +454,8 @@ const ScreenZeiten = (() => {
 
     if (data.length < 2) {
       // Single point — just a dot in the center
-      ctx.fillStyle = '#d4f53c';
-      ctx.strokeStyle = '#d4f53c';
+      ctx.fillStyle = C.accent;
+      ctx.strokeStyle = C.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(pad.left + cW / 2, pad.top + cH / 2, 5, 0, Math.PI * 2);
@@ -463,7 +464,7 @@ const ScreenZeiten = (() => {
     }
 
     // Line
-    ctx.strokeStyle = '#d4f53c';
+    ctx.strokeStyle = C.accent;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -473,7 +474,7 @@ const ScreenZeiten = (() => {
     ctx.stroke();
 
     // Fill under line
-    ctx.fillStyle = 'rgba(212,245,60,0.06)';
+    ctx.fillStyle = C.accentFill;
     ctx.beginPath();
     data.forEach((d, i) => {
       i === 0 ? ctx.moveTo(toX(i), toY(d.value)) : ctx.lineTo(toX(i), toY(d.value));
@@ -485,8 +486,8 @@ const ScreenZeiten = (() => {
 
     // Dots
     data.forEach((d, i) => {
-      ctx.fillStyle = '#181b23';
-      ctx.strokeStyle = '#d4f53c';
+      ctx.fillStyle = C.surface2;
+      ctx.strokeStyle = C.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(toX(i), toY(d.value), 4, 0, Math.PI * 2);
@@ -555,7 +556,7 @@ const ScreenZeiten = (() => {
           <div class="divider"></div>
           ${isDeleteConfirm ? `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-            <span style="font-size:13px;color:#ff4444">Session wirklich löschen?</span>
+            <span style="font-size:13px;color:var(--danger)">Session wirklich löschen?</span>
             <div style="display:flex;gap:8px">
               <button class="btn btn-ghost" data-cancel-delete-session="${s.id}" style="font-size:12px;padding:6px 10px;min-height:34px">Abbrechen</button>
               <button class="btn btn-danger" data-confirm-delete-session="${s.id}" style="font-size:12px;padding:6px 10px;min-height:34px">Löschen</button>
@@ -629,6 +630,7 @@ const ScreenZeiten = (() => {
 
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
+    const C = _chartColors();
 
     const pad = { top: 16, right: 16, bottom: 36, left: 52 };
     const cW = W - pad.left - pad.right;
@@ -644,9 +646,9 @@ const ScreenZeiten = (() => {
     const toY = t => pad.top + ((maxT - t) / rangeT) * cH;
 
     // Grid lines + Y labels
-    ctx.strokeStyle = '#2a2e3d';
+    ctx.strokeStyle = C.border;
     ctx.lineWidth = 1;
-    ctx.fillStyle = '#9aa0bb';
+    ctx.fillStyle = C.muted;
     ctx.font = `10px 'Barlow', sans-serif`;
     ctx.textAlign = 'right';
     axis.ticks.forEach(t => {
@@ -659,7 +661,7 @@ const ScreenZeiten = (() => {
     });
 
     // X labels (dates)
-    ctx.fillStyle = '#9aa0bb';
+    ctx.fillStyle = C.muted;
     ctx.font = `10px 'Barlow', sans-serif`;
     ctx.textAlign = 'center';
     const step = Math.max(1, Math.floor(data.length / 4));
@@ -670,7 +672,7 @@ const ScreenZeiten = (() => {
     });
 
     // Line
-    ctx.strokeStyle = '#d4f53c';
+    ctx.strokeStyle = C.accent;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -680,7 +682,7 @@ const ScreenZeiten = (() => {
     ctx.stroke();
 
     // Fill under line
-    ctx.fillStyle = 'rgba(212,245,60,0.06)';
+    ctx.fillStyle = C.accentFill;
     ctx.beginPath();
     data.forEach((d, i) => {
       i === 0 ? ctx.moveTo(toX(i), toY(d.timeSeconds)) : ctx.lineTo(toX(i), toY(d.timeSeconds));
@@ -693,8 +695,8 @@ const ScreenZeiten = (() => {
     // Dots
     data.forEach((d, i) => {
       const isBest = d.timeSeconds === minT;
-      ctx.fillStyle = isBest ? '#d4f53c' : '#181b23';
-      ctx.strokeStyle = '#d4f53c';
+      ctx.fillStyle = isBest ? C.highlight : C.surface2;
+      ctx.strokeStyle = isBest ? C.highlight : C.accent;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(toX(i), toY(d.timeSeconds), isBest ? 6 : 4, 0, Math.PI * 2);
@@ -704,6 +706,20 @@ const ScreenZeiten = (() => {
   }
 
   // ── Helpers ──
+
+  // Canvas kennt keine CSS-Variablen — Farben beim Zeichnen aus :root lesen, damit sie nur in app.css stehen.
+  function _chartColors() {
+    const css = getComputedStyle(document.documentElement);
+    const v = name => css.getPropertyValue(name).trim();
+    return {
+      accent: v('--accent'),
+      accentFill: `rgba(${v('--accent-rgb')}, 0.10)`,
+      highlight: v('--highlight'),
+      border: v('--border'),
+      muted: v('--text-muted'),
+      surface2: v('--surface-2')
+    };
+  }
 
   function _shortDate(dateStr) {
     if (!dateStr) return '';

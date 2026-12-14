@@ -433,7 +433,7 @@ const ScreenFahrzeuge = (() => {
     overlay.querySelector('#modal-save').addEventListener('click', () => {
       const name = document.getElementById('modal-add-name').value.trim();
       if (!name) {
-        document.getElementById('modal-add-name').style.borderColor = '#ff4444';
+        document.getElementById('modal-add-name').style.borderColor = 'var(--danger)';
         return;
       }
       addVehicle({

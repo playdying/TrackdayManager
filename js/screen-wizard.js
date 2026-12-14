@@ -265,7 +265,7 @@ const ScreenWizard = (() => {
       if (state.eigeneStrecke) {
         const name = document.getElementById('eigene-name')?.value.trim();
         const km = document.getElementById('eigene-km')?.value.trim();
-        if (!name) { document.getElementById('eigene-name').style.borderColor = '#ff4444'; return; }
+        if (!name) { document.getElementById('eigene-name').style.borderColor = 'var(--danger)'; return; }
         state.strecke = name;
         state.streckeKm = km;
       }

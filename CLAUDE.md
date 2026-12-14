@@ -27,8 +27,9 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate), Bottom-Nav, DOMContentLoaded-Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v6)
-icon.svg                  ← App-Icon (Motorrad, dark bg #0a0c10, accent #d4f53c)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v7)
+icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
+icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
 tests/
   utils.test.js           ← Tests für js/utils.js
@@ -123,9 +124,20 @@ events[]    → nicht mehr aktiv genutzt (Feature entfernt, Daten bleiben in loc
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v6` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v7` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
+
+## Farben & Icon
+Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur als Variablen in `css/app.css` (:root):
+- `--accent` Suzuki-Blau #2b9ce8 — Buttons, aktive Navigation/Filter, Graphenlinien (Text auf Blau dunkel, Icons weiß)
+- `--highlight` Neongelb #e4f73a — alles rund um Bestzeit (Wert, „★ Best“, bester Punkt im Chart, Badge „trocken“)
+- `--secondary` Curb-Rot, `--danger` Warnungen/Löschen, `--rain` Badge „nass“
+- Hintergrund Blauschwarz #070b13 (auch `theme_color` in manifest.json und `<meta theme-color>`)
+- Zu jeder Farbe gibt es `--*-rgb` für `rgba(var(--accent-rgb), 0.1)`
+- Canvas-Charts lesen die Farben zur Laufzeit über `_chartColors()` in screen-zeiten.js — keine festen Hex-Werte im JS
+- Icon ändern: `icon.svg` bearbeiten, dann PNGs neu erzeugen (Edge headless mit `rx="0"`-Variante auf 512px rendern,
+  180/192 per System.Drawing herunterskalieren — Edge kann keine Fenster < ~500px)
 
 ## Wichtige Designentscheidungen
 - Alle Felder optional (leerer String = nicht gesetzt)
