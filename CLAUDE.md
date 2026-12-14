@@ -27,7 +27,7 @@ js/
   export-import.js        ← JSON Export/Import mit Merge/Replace + Dateinamen-Modal
   app.js                  ← Router (App.navigate/back), Bottom-Nav, Zahnrad, Toast, Rückfrage-Sheet, Boot
 manifest.json             ← PWA Manifest
-sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v9)
+sw.js                     ← Service Worker (Offline-Cache, Version: trackday-v10)
 icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Streifen, Curb rot/weiß)
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start) — keine Abhängigkeiten
@@ -92,6 +92,7 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
   Beschriftungen ohne Versalien, Zeiten mit `font-variant-numeric: tabular-nums`
 
 ## Screen: Setup (screen-setup.js)
+- Bestzeit steht ganz oben (ohne Scrollen eintragbar). Neue Session: Bestzeit leer, nicht aus der Vorlage
 - Feste Speichern-Leiste unten (`.savebar`, sticky)
 - −/+ Tasten (`STEPPERS`) für Klicks, Vorspannung (0,5), Reifendruck (0,05, leer startet bei 2,0), TC-Stufe;
   Rechenlogik in `stepValue()` (utils.js)
@@ -156,7 +157,7 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
 Vor dem Export erscheint ein Modal zur Eingabe des Dateinamens (Default: `TrackManager`).
 
 ## Service Worker
-- Cache-Name: `trackday-v9` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
+- Cache-Name: `trackday-v10` (bei Dateiänderungen erhöhen, damit alter Cache invalidiert wird)
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler
 

@@ -81,6 +81,23 @@ const ScreenSetup = (() => {
           Vorausgefüllt aus der letzten Session vom ${_formatDate(last.datum)}. Was du änderst, wird blau markiert.
         </div>` : ''}
 
+        <!-- Bestzeit ganz oben: ohne Scrollen eintragen. Neue Session startet leer (Zeit gehört nicht zum Setup). -->
+        <div class="setup-section">
+          <div class="setup-section-header">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
+            </svg>
+            Bestzeit
+          </div>
+          <div class="setup-section-body">
+            <div class="field-group" style="margin-bottom:0">
+              <label class="field-label" for="setup-bestzeit">Zeit (M:SS.mmm)</label>
+              <input class="field-input bestzeit-input" id="setup-bestzeit" value="${_esc(_editSession?.bestzeit || '')}" placeholder="2:04.381" inputmode="numeric">
+              <div class="field-hint">Nur Ziffern tippen, z.B. 204381 wird zu 2:04.381</div>
+            </div>
+          </div>
+        </div>
+
         ${_editSession ? `
         <div class="setup-section">
           <div class="setup-section-header">
@@ -353,23 +370,6 @@ const ScreenSetup = (() => {
                 <option value="">—</option>
                 ${['35', '40', '45', 'RR', '50'].map(o => `<option value="${o}" ${String(pre.gasgriff_rolle ?? '') === o ? 'selected' : ''}>${o}</option>`).join('')}
               </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bestzeit -->
-        <div class="setup-section">
-          <div class="setup-section-header">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/>
-            </svg>
-            Bestzeit
-          </div>
-          <div class="setup-section-body">
-            <div class="field-group">
-              <label class="field-label">Zeit (MM:SS.mmm)</label>
-              <input class="field-input bestzeit-input" id="setup-bestzeit" value="${_esc(pre.bestzeit || '')}" placeholder="2:04.381" inputmode="numeric">
-              <div class="field-hint">Nur Ziffern tippen, z.B. 204381 wird zu 2:04.381</div>
             </div>
           </div>
         </div>
