@@ -13,13 +13,13 @@ Dieses Produkt entsteht im SV-Leitstand.
   der Eigentümer oder auch andere: offen)*
 - **Technik:** Mobile-first PWA aus reinem HTML/CSS/JavaScript ohne Framework und Build, globale Skripte mit IIFE-Modulen,
   Daten nur im `localStorage` des Geräts, JSON-Export/Import zur Sicherung, Offline-Cache per Service Worker,
-  veröffentlicht über GitHub Pages (Action: Tests → Build → Pages). Details in `CLAUDE.md`. *(Tor 2: offen)*
+  veröffentlicht über GitHub Pages (Action: Tests → Build → Pages). Details in `CLAUDE.md`. *(Tor 2: frei am 2026-12-20)*
 - **Tests starten:** `npm test` (eingebauter Node-Test-Runner `node:test`, keine npm-Pakete)
 
 ## Aktueller Stand
 
-- **Letztes Tor:** offen (noch keine Freigabe in `entscheidungen/tore/`)
-- **Neueste Übergabenotiz:** in `uebergaben/` (noch keine)
+- **Letztes Tor:** Tor 2 frei am 2026-12-20 (`entscheidungen/tore/`); Tor 1 und Release-Tor offen
+- **Neueste Übergabenotiz:** `uebergaben/2026-12-20-planer-sprint-1.md`
 - **Backlog:** `plan/backlog.md`
 
 ## Besonderheiten dieses Produkts

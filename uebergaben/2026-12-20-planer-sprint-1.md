@@ -17,22 +17,19 @@ Wie wurde getestet:
 - Ergebnis: siehe Commit; die lokale Sperre lässt nur grüne Stände durch. Kein Code geändert.
 
 Offen und Risiken:
-- **Tor 2 hat keine Freigabe-Notiz** (`entscheidungen/tore/` ist leer). Die Pakete sind auf Anweisung des CEO
-  geschnitten; die Notiz sollte vor Paket 001 nachgeholt werden.
+- Tor 2 ist seit 2026-12-20 frei (`entscheidungen/tore/2026-12-20-tor-2.md`), nach dem Schneiden der Pakete.
+  Tor 1 hat keine Freigabe-Notiz.
 - Release-Tor (Bericht vom 2026-12-20) und Stufe des Produkts sind weiter offen.
 - Mit dem Push ist die Beschreibung der Lücke B-001 öffentlich, die Lücke ist noch nicht behoben. Bis Paket 003 nur
   eigene Sicherungen importieren.
 - B-010 und B-011 stehen im Backlog auf *niedrig*, obwohl sicherheitsrelevante Einträge *hoch* sein sollen.
-- `AGENTS.md`, Abschnitt „Aktueller Stand“, ist veraltet (nennt noch keine Übergabenotiz).
 - `weitermachen.txt` und `.claude/launch.json` sind bewusst nicht committet.
 
 Nächster Schritt:
-- CEO gibt Tor 2 frei (kurze Notiz reicht in Stufe 1).
 - Entwickler setzt Paket 001 um, danach Prüfer in eigener Sitzung.
 
 Neu im Backlog:
 - nichts
 
 Fragen an den CEO:
-- Gibst du Tor 2 für die bestehende Architektur frei?
 - Wohin soll die alte Exportdatei (Paket 001)?
