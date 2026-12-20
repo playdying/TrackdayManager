@@ -17,7 +17,7 @@ Wie wurde getestet:
 - Ergebnis: siehe Commit; die lokale Sperre lässt nur grüne Stände durch. Kein Code geändert.
 
 Offen und Risiken:
-- Tor 2 ist seit 2026-12-20 frei (`entscheidungen/tore/2026-12-20-tor-2.md`), nach dem Schneiden der Pakete.
+- Tor 2 ist seit 2026-12-20 frei mit Auflagen B-017 bis B-019, ohne Termin (`entscheidungen/tore/2026-12-20-tor-2.md`), nach dem Schneiden der Pakete.
   Tor 1 hat keine Freigabe-Notiz.
 - Release-Tor (Bericht vom 2026-12-20) und Stufe des Produkts sind weiter offen.
 - Mit dem Push ist die Beschreibung der Lücke B-001 öffentlich, die Lücke ist noch nicht behoben. Bis Paket 003 nur
@@ -29,7 +29,7 @@ Nächster Schritt:
 - Entwickler setzt Paket 001 um, danach Prüfer in eigener Sitzung.
 
 Neu im Backlog:
-- nichts
+- B-017, B-018, B-019 (Auflagen aus Tor 2, Entscheidung CEO noch offen)
 
 Fragen an den CEO:
 - Wohin soll die alte Exportdatei (Paket 001)?
