@@ -1,0 +1,3 @@
+[submodule "leitstand"]
+	path = leitstand
+	url = https://github.com/playdying/SV-Leitstand.git

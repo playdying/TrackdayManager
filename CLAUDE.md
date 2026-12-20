@@ -1,3 +1,6 @@
+@leitstand/AGENTS.md
+@AGENTS.md
+
 # Trackday Manager — Projektübersicht für Claude
 
 ## Was ist das?
