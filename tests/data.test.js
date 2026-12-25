@@ -296,3 +296,131 @@ describe('Filter der Sessions-Ansicht merken', () => {
     assert.deepEqual(plain(freshApp(storage).get('loadFilterPrefs()')), {});
   });
 });
+
+describe('Beschädigte Daten werden aufgehoben', () => {
+  const DEFECT_KEY = 'trackday_v1_defekt';
+  const quiet = { console: { error: () => {} } };
+  const broken = (raw, extra = {}) => createLocalStorage({ [STORAGE_KEY]: raw, ...extra });
+
+  it('legt eine Kopie an und meldet das Problem', () => {
+    const storage = broken('{kaputt');
+    const app = freshApp(storage, quiet);
+    assert.equal(storage.getItem(DEFECT_KEY), '{kaputt');
+    assert.equal(app.get('getLoadProblem()'), 'aufgehoben');
+  });
+
+  it('die Kopie bleibt nach dem nächsten Speichern erhalten', () => {
+    const storage = broken('{kaputt');
+    freshApp(storage, quiet).get('addVehicle({ name: "R6" })');
+    assert.equal(storage.getItem(DEFECT_KEY), '{kaputt');
+    assert.equal(freshApp(storage).get('getVehicles()')[0].name, 'R6');
+    assert.equal(freshApp(storage).get('getLoadProblem()'), null);
+  });
+
+  it('ein zweiter Fehler überschreibt die erste Kopie nicht und wird selbst aufgehoben', () => {
+    const storage = broken('{zweiter', { [DEFECT_KEY]: '{erster' });
+    freshApp(storage, quiet);
+    assert.equal(storage.getItem(DEFECT_KEY), '{erster');
+    assert.equal(storage.getItem(`${DEFECT_KEY}_2`), '{zweiter');
+  });
+
+  it('erneutes Laden derselben Daten legt keine weitere Kopie an', () => {
+    const storage = broken('{kaputt');
+    freshApp(storage, quiet);
+    freshApp(storage, quiet);
+    assert.deepEqual(Object.keys(storage._store).sort(), [STORAGE_KEY, DEFECT_KEY]);
+  });
+
+  it('auch lesbares JSON mit falschem Aufbau gilt als beschädigt', () => {
+    for (const raw of ['null', '5', '"text"', '[]', '{"version":2,"vehicles":"abc"}', '{"version":1,"sessions":[null]}']) {
+      const storage = broken(raw);
+      const app = freshApp(storage, quiet);
+      assert.equal(storage.getItem(DEFECT_KEY), raw, raw);
+      assert.equal(storage.getItem(STORAGE_KEY), raw, raw);
+      assert.equal(app.get('getVehicles()').length, 0, raw);
+    }
+  });
+
+  it('lässt sich die Kopie nicht anlegen, werden die Originaldaten nicht überschrieben', () => {
+    const storage = broken('{kaputt');
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    const app = freshApp(storage, quiet);
+    assert.equal(app.get('getLoadProblem()'), 'gesperrt');
+    delete storage.setItem;
+    storage.setItem = (key, value) => { storage._store[key] = String(value); };
+    assert.throws(() => app.get('addVehicle({ name: "R6" })'), { name: 'SaveError' });
+    assert.equal(storage.getItem(STORAGE_KEY), '{kaputt');
+  });
+});
+
+describe('Speichern schlägt fehl (z.B. Speicher voll)', () => {
+  const quiet = { console: { error: () => {} } };
+
+  // App mit einem Motorrad und einer Session, danach ist der Speicher voll
+  const fullApp = () => {
+    const storage = createLocalStorage();
+    const app = freshApp(storage, quiet);
+    const v = app.get('addVehicle({ name: "R6" })');
+    const s = app.get('addSession')({ vehicleId: v.id, strecke: 'Most' });
+    const before = storage.getItem(STORAGE_KEY);
+    const messages = [];
+    app.get('onSaveError')(err => messages.push(err.name));
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    return { app, storage, v, s, before, messages };
+  };
+
+  const actions = {
+    'Motorrad anlegen': ({ app }) => app.get('addVehicle({ name: "Neu" })'),
+    'Motorrad ändern': ({ app, v }) => app.get('updateVehicle')(v.id, { name: 'Anders' }),
+    'Motorrad löschen': ({ app, v }) => app.get('deleteVehicle')(v.id),
+    'Session anlegen': ({ app, v }) => app.get('addSession')({ vehicleId: v.id }),
+    'Session ändern': ({ app, s }) => app.get('updateSession')(s.id, { strecke: 'Spa' }),
+    'Session löschen': ({ app, s }) => app.get('deleteSession')(s.id),
+    'Import zusammenführen': ({ app }) => app.get('applyImport')({ vehicles: [{ id: 'x' }], sessions: [] }, 'merge'),
+    'Import ersetzen': ({ app }) => app.get('applyImport')({ vehicles: [], sessions: [] }, 'replace')
+  };
+
+  for (const [name, action] of Object.entries(actions)) {
+    it(`${name}: wird gemeldet und nicht übernommen`, () => {
+      const ctx = fullApp();
+      const data = () => JSON.stringify(ctx.app.get('DB'));
+      const dataBefore = data();
+      assert.throws(() => action(ctx), { name: 'SaveError' });
+      assert.deepEqual(ctx.messages, ['SaveError']);
+      assert.equal(data(), dataBefore);
+      assert.equal(ctx.storage.getItem(STORAGE_KEY), ctx.before);
+    });
+  }
+
+  it('alte Daten bleiben sichtbar, wenn schon die Umstellung nicht gespeichert werden kann', () => {
+    const raw = JSON.stringify({ version: 1, vehicles: [{ id: 'v-old' }], sessions: [v1Session], events: [] });
+    const storage = createLocalStorage({ [STORAGE_KEY]: raw });
+    storage.setItem = () => { throw new Error('QuotaExceededError'); };
+    const app = freshApp(storage, quiet);
+    assert.equal(app.get('getSessions()')[0].reifen.hinten.druck, 1.9);
+    assert.equal(app.get('getLoadProblem()'), null);
+    assert.throws(() => app.get('addVehicle({ name: "Neu" })'), { name: 'SaveError' });
+    assert.equal(app.get('getSessions()').length, 1);
+    assert.equal(storage.getItem(STORAGE_KEY), raw);
+  });
+
+  it('gemerkte Filter und Sicherungsdatum brechen dabei nichts ab', () => {
+    const { app } = fullApp();
+    assert.doesNotThrow(() => app.get('saveFilterPrefs')({ vehicle: 'v1' }));
+    assert.doesNotThrow(() => app.get('setLastExport')());
+  });
+});
+
+describe('Alte Daten laden wie bisher', () => {
+  it('Daten ohne events und ohne neuere Felder werden ohne Meldung geladen', () => {
+    const storage = createLocalStorage({
+      [STORAGE_KEY]: JSON.stringify({ version: 2, vehicles: [{ id: 'v1', name: 'R6' }], sessions: [{ id: 's1', vehicleId: 'v1' }] })
+    });
+    const app = freshApp(storage);
+    assert.equal(app.get('getVehicles()')[0].name, 'R6');
+    assert.equal(app.get('getSessions()').length, 1);
+    assert.equal(app.get('getEvents()').length, 0);
+    assert.equal(app.get('getLoadProblem()'), null);
+    assert.deepEqual(Object.keys(storage._store), [STORAGE_KEY]);
+  });
+});

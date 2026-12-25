@@ -12,24 +12,79 @@ const DB = {
 
 // ── Persistence ──
 
+// Kopie unlesbarer Daten. Weitere Fehlerfälle bekommen _2, _3, …, damit keine Kopie überschrieben wird.
+const DEFECT_KEY = 'trackday_v1_defekt';
+
+let _loadProblem = null;    // null | 'aufgehoben' | 'gesperrt' (keine Kopie möglich → nicht speichern)
+let _onSaveError = null;
+
+function getLoadProblem() {
+  return _loadProblem;
+}
+
+function onSaveError(listener) {
+  _onSaveError = listener;
+}
+
+// Wandelt den gespeicherten Text in Daten um. Wirft, wenn er nicht lesbar ist.
+function _parseStored(raw) {
+  const parsed = JSON.parse(raw);
+  const isList = v => !v || Array.isArray(v);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+      || ![parsed.vehicles, parsed.sessions, parsed.events].every(isList)) {
+    throw new Error('Unerwarteter Aufbau');
+  }
+  const outdated = parsed.version !== DB_VERSION;
+  const sessions = parsed.sessions || [];
+  return {
+    vehicles: parsed.vehicles || [],
+    sessions: outdated ? sessions.map(s => _migrateSession(s, parsed.version || 1)) : sessions,
+    events: parsed.events || [],
+    outdated
+  };
+}
+
+function _assignData({ vehicles = [], sessions = [], events = [] } = {}) {
+  DB.vehicles = vehicles;
+  DB.sessions = sessions;
+  DB.events = events;
+}
+
 function _loadData() {
+  let stored;
+  let raw = null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (parsed.version === DB_VERSION) {
-      DB.vehicles = parsed.vehicles || [];
-      DB.sessions = parsed.sessions || [];
-      DB.events = parsed.events || [];
-    } else {
-      _migrateStorage(parsed);
-    }
+    stored = _parseStored(raw);
   } catch (e) {
     console.error('Fehler beim Laden:', e);
+    if (raw) _loadProblem = _keepDefectCopy(raw) ? 'aufgehoben' : 'gesperrt';
+    return;
+  }
+  _assignData(stored);
+  if (stored.outdated) {
+    // Schlägt das fehl, bleiben die alten Daten im Speicher und werden beim nächsten Start erneut umgestellt
+    try { _writeData(); } catch (e) { console.error('Fehler beim Umstellen:', e); }
   }
 }
 
-function _saveData() {
+function _keepDefectCopy(raw) {
+  try {
+    let key = DEFECT_KEY;
+    for (let n = 2; localStorage.getItem(key) !== null; n++) {
+      if (localStorage.getItem(key) === raw) return true;
+      key = `${DEFECT_KEY}_${n}`;
+    }
+    localStorage.setItem(key, raw);
+    return true;
+  } catch (e) {
+    console.error('Kopie der beschädigten Daten nicht möglich:', e);
+    return false;
+  }
+}
+
+function _writeData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     version: DB_VERSION,
     vehicles: DB.vehicles,
@@ -38,11 +93,30 @@ function _saveData() {
   }));
 }
 
-function _migrateStorage(old) {
-  DB.vehicles = old.vehicles || [];
-  DB.sessions = (old.sessions || []).map(s => _migrateSession(s, old.version || 1));
-  DB.events = old.events || [];
-  _saveData();
+// Wirft einen SaveError, wenn nicht gespeichert werden kann. So läuft der Aufrufer nicht weiter
+// (kein „gespeichert“), und DB steht wieder auf dem zuletzt gespeicherten Stand.
+function _saveData() {
+  try {
+    if (_loadProblem === 'gesperrt') throw new Error('Speichern gesperrt, beschädigte Daten ohne Kopie');
+    _writeData();
+  } catch (cause) {
+    _restoreSaved();
+    const error = new Error(`Speichern fehlgeschlagen: ${cause.message}`);
+    error.name = 'SaveError';
+    if (_onSaveError) _onSaveError(error);
+    throw error;
+  }
+}
+
+function _restoreSaved() {
+  let saved;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) saved = _parseStored(raw);
+  } catch (e) {
+    console.error('Fehler beim Zurücksetzen:', e);
+  }
+  _assignData(saved);
 }
 
 function _migrateSession(s, fromVersion) {
@@ -263,12 +337,21 @@ function loadFilterPrefs() {
 }
 
 function saveFilterPrefs(prefs) {
-  localStorage.setItem(FILTER_KEY, JSON.stringify({
+  _setOptional(FILTER_KEY, JSON.stringify({
     vehicle: prefs.vehicle || '',
     track: prefs.track || '',
     bedingung: prefs.bedingung || 'alle',
     view: prefs.view || 'liste'
   }));
+}
+
+// Für Nebensächliches (Filter, Sicherungsdatum): ein voller Speicher darf hier nichts abbrechen
+function _setOptional(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    console.error('Nicht gespeichert:', key, e);
+  }
 }
 
 // ── Letzte Sicherung (eigener Schlüssel, gehört nicht zum Export) ──
@@ -280,7 +363,7 @@ function getLastExport() {
 }
 
 function setLastExport(iso = new Date().toISOString()) {
-  localStorage.setItem(LAST_EXPORT_KEY, iso);
+  _setOptional(LAST_EXPORT_KEY, iso);
 }
 
 // ── Export ──

@@ -121,11 +121,18 @@ Daten liegen unter dem Schlüssel `trackday_v1`. Die Filter der Sessions-Ansicht
 iPhone-Ansicht Liste/Graphen) liegen getrennt unter `trackday_filter` (`loadFilterPrefs`/`saveFilterPrefs` in data.js)
 und gehören nicht zum Export.
 
+**Beschädigte Daten und Speicherfehler** (data.js): Lässt sich `trackday_v1` nicht lesen, wird der Rohtext unverändert
+unter `trackday_v1_defekt` aufgehoben (weitere Fälle `_2`, `_3`, …, nie überschreiben; gehört nicht zum Export) und die
+App meldet das beim Start. Ist keine Kopie möglich, wird nicht gespeichert. Schlägt `_saveData()` fehl, setzt es `DB` auf
+den gespeicherten Stand zurück, meldet es über `onSaveError()` (Hinweis in app.js) und wirft einen `SaveError`. Deshalb
+Bestätigungen erst **nach** dem Speichern anzeigen.
+
 ## Navigation & Bedienung (app.js)
 - Untere Leiste: Motorräder | + | Sessions (Grid `1fr auto 1fr`, Plus genau mittig).
   Einstellungen nur über das Zahnrad oben rechts (`App.settingsButton()`), Zurück mit `App.back()`
 - Wizard und Setup: `body.flow` blendet die untere Leiste aus (Fehltipp würde Eingaben verwerfen)
-- `App.toast(text, { highlight })` für Bestätigungen, `App.confirmSheet({...}, onConfirm)` für Rückfragen
+- `App.toast(text, { highlight })` für Bestätigungen, `App.confirmSheet({...}, onConfirm)` für Rückfragen;
+  Datenfehler zeigt app.js als Hinweis, der bestätigt werden muss
 - Tippflächen mindestens 44 px, Eingabefelder mindestens 16 px Schrift (sonst zoomt iOS beim Antippen),
   Beschriftungen ohne Versalien, Zeiten mit `font-variant-numeric: tabular-nums`
 

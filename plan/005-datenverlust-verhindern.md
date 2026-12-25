@@ -33,10 +33,21 @@ Kein neues Datenmodell: `DB_VERSION` bleibt 2, es kommt nur ein Schlüssel für 
   von Hand.
 
 ## Umsetzung (Entwickler)
-- Gebaut: 
-- Annahmen: 
-- Getestet mit: <Befehl und Ergebnis>
-- Offen oder nicht geprüft: 
+- Gebaut: In `js/data.js` wird ein nicht lesbarer Stand (kein JSON oder falscher Aufbau) unter `trackday_v1_defekt`
+  aufgehoben. Schlägt das Speichern fehl, geht `DB` auf den gespeicherten Stand zurück und es wird ein `SaveError`
+  geworfen, dadurch erscheint keine Bestätigung und offene Eingaben bleiben stehen. `js/app.js` zeigt beide Fälle als
+  Hinweis mit „Verstanden“. Die Screens sind unverändert. Tests in `tests/data.test.js`, Doku in `CLAUDE.md`.
+- Annahmen:
+  - Ein weiterer, anderer beschädigter Stand kommt unter `trackday_v1_defekt_2`, `_3`, … (im Paket war nur ein
+    Schlüssel genannt, so geht aber auch der zweite Stand nicht verloren).
+  - Lässt sich keine Kopie anlegen, speichert die App nichts, bis wieder Platz ist.
+  - Kann nur der Filter oder das Sicherungsdatum nicht gespeichert werden, läuft die App ohne Meldung weiter.
+- Getestet mit: `node --test`, 167 von 167 grün (die 17 neuen Tests waren vor dem Umbau rot). Im Vorschau-Browser auf
+  `localhost` mit leerem Speicher: `{kaputt` setzen und neu laden (Hinweis erscheint), Motorrad anlegen (Kopie bleibt
+  `{kaputt`), Speichern zum Scheitern gebracht (Hinweis erscheint, Eingabefenster bleibt offen, kein zweites Motorrad).
+- Offen oder nicht geprüft: nicht auf iPhone, iPad, Safari oder Firefox, nicht mit wirklich vollem Speicher. Im Browser
+  nur das Anlegen eines Motorrads mit Speicherfehler durchgespielt, die anderen Aktionen nur im automatischen Test.
+  Die Kriterien noch nicht von Hand durch den CEO.
 
 ## Prüfung (Prüfer)
 Runde 1, JJJJ-MM-TT: fertig | zurück

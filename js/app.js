@@ -101,6 +101,42 @@ const App = (() => {
     overlay.querySelector('[data-sheet-confirm]').addEventListener('click', () => { close(); onConfirm(); });
   }
 
+  // Hinweis, der stehen bleibt, bis er bestätigt wird (ein Toast wäre zu schnell weg)
+  function noticeSheet({ title, text }) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal-sheet" role="alertdialog">
+        <div class="modal-handle"></div>
+        <div class="modal-title">${title}</div>
+        <p class="modal-text">${text}</p>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-full" data-sheet-ok>Verstanden</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector('[data-sheet-ok]').addEventListener('click', () => overlay.remove());
+  }
+
+  // Meldungen aus der Datenschicht: Speichern fehlgeschlagen, beschädigte Daten beim Start
+  function _initDataNotices() {
+    onSaveError(() => noticeSheet({
+      title: 'Nicht gespeichert',
+      text: getLoadProblem() === 'gesperrt'
+        ? 'Speichern ist gesperrt, damit die beschädigten Daten nicht überschrieben werden. Schaffe Speicherplatz und lade die App neu.'
+        : 'Die Änderung konnte nicht gespeichert werden, vermutlich ist der Speicher voll. Sichere deine Daten über Einstellungen → Export und schaffe Speicherplatz.'
+    }));
+
+    if (getLoadProblem() === 'aufgehoben') noticeSheet({
+      title: 'Daten nicht lesbar',
+      text: 'Die gespeicherten Daten konnten nicht gelesen werden. Sie wurden unverändert aufgehoben, die App startet leer. Hast du eine Sicherung, lade sie über Einstellungen → Import.'
+    });
+    if (getLoadProblem() === 'gesperrt') noticeSheet({
+      title: 'Daten nicht lesbar',
+      text: 'Die gespeicherten Daten konnten nicht gelesen und auch nicht kopiert werden. Damit sie erhalten bleiben, speichert die App vorerst nichts. Schaffe Speicherplatz und lade die App neu.'
+    });
+  }
+
   function _initNav() {
     document.querySelectorAll('.nav-btn[data-screen]').forEach(btn => {
       btn.addEventListener('click', () => navigate(btn.dataset.screen));
@@ -138,6 +174,7 @@ const App = (() => {
     _initNav();
     _initResize();
     navigate('fahrzeuge');
+    _initDataNotices();
   }
 
   return { navigate, back, init, settingsButton, conditionIcon, toast, confirmSheet };
