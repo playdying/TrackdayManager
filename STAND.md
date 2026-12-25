@@ -8,7 +8,7 @@ Eine Seite, wird am Ende jeder Sitzung überschrieben. Ältere Stände zeigt Git
 
 ## Wo wir stehen
 
-Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, Die Pakete 001 und 002 sind fertig
+Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, die Pakete 001 und 002 sind fertig
 und geprüft, 003 bis 005 sind offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
