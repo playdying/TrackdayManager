@@ -23,7 +23,7 @@ Steht in `STAND.md`. Pakete und Backlog liegen in `plan/`, Freigaben in `entsche
 ## Besonderheiten dieses Produkts
 
 - Ausführliche Projektregeln, Datenmodell und Bedienkonzept stehen in `CLAUDE.md`.
-- Läuft bereits produktiv (App-Version 1.2, Datenmodell `DB_VERSION = 2`); Änderungen am Datenmodell brauchen eine Migration
+- Läuft bereits produktiv (App-Version 1.3, Datenmodell `DB_VERSION = 2`); Änderungen am Datenmodell brauchen eine Migration
   mit Test für alte Daten.
 - Einziger Branch ist `master`.
 - Weitere Besonderheiten: offen

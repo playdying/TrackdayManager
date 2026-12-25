@@ -230,7 +230,7 @@ rot bei „Noch nie“ oder über 30 Tagen. Import mit „Ersetzen“ fragt ein 
   Cache (GitHub Pages erlaubt `max-age=600`), und ein Update innerhalb von 10 Minuten bliebe beim alten Stand hängen
 
 ## App-Version
-- Angezeigt in den Einstellungen, eine Stelle: `APP_VERSION` oben in `js/export-import.js` (aktuell 1.2)
+- Angezeigt in den Einstellungen, eine Stelle: `APP_VERSION` oben in `js/export-import.js` (aktuell 1.3)
 - Unabhängig davon: `DB_VERSION` (Datenmodell, data.js) und Cache-Name in `sw.js`
 - Cacht: HTML, CSS, alle JS-Dateien, manifest.json, icon.svg
 - Strategie: Cache-first, Fallback auf HTML bei Netzwerkfehler

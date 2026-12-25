@@ -3,7 +3,7 @@
 const ScreenEinstellungen = (() => {
 
   // App-Version, angezeigt in den Einstellungen. Bei neuen Funktionen erhöhen.
-  const APP_VERSION = '1.2';
+  const APP_VERSION = '1.3';
 
   function render() {
     const el = document.getElementById('screen-einstellungen');
