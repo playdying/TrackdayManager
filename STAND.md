@@ -9,11 +9,12 @@ Eine Seite, wird am Ende jeder Sitzung überschrieben. Ältere Stände zeigt Git
 ## Wo wir stehen
 
 Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, Paket 001 ist fertig und geprüft,
-002 bis 005 sind offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
+002 wartet auf die GitHub-Schalter,
+003 bis 005 sind offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
 
-Der Koordinator lässt den Entwickler Paket 002 (GitHub-Überwachung) umsetzen und danach den Prüfer prüfen.
+Der CEO schaltet die GitHub-Überwachung ein, danach prüft der Prüfer Paket 002 ein zweites Mal.
 
 ## Für den CEO
 
@@ -24,7 +25,8 @@ Der Koordinator lässt den Entwickler Paket 002 (GitHub-Überwachung) umsetzen u
   - Tor 1 hat noch keine Freigabe-Notiz.
   - B-017 bis B-019 (Auflagen aus Tor 2, ohne Termin): Paket, später oder verworfen?
   - B-013: Soll der eigene Code eine Lizenz bekommen oder bewusst ohne bleiben?
-- Selbst klicken: In Paket 002 schaltest du die GitHub-Überwachung in den Repo-Einstellungen ein, mit Anleitung.
+- Selbst klicken: Secret Scanning, Push Protection und Dependabot-Warnungen einschalten (Anleitung in
+  `plan/002-github-ueberwachung.md` unter „Umsetzung“).
 - Getroffene Annahmen: keine offenen
 - Vorschläge für den Leitstand:
   - Backlog-Tabelle um eine Spalte für die Schwere (muss/sollte/kann) ergänzen

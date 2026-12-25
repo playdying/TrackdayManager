@@ -1,6 +1,6 @@
 # Paket 002: GitHub-Überwachung einschalten und Actions festsetzen
 
-Stand:        offen
+Stand:        in Prüfung
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
 Backlog:      B-014, B-011
@@ -56,5 +56,34 @@ Anleitung für den CEO (Beschriftungen nicht am Bildschirm geprüft, GitHub bene
 Später legt Dependabot ab und zu einen Pull Request an. Ist dessen Prüfung grün, auf **Merge pull request** klicken.
 
 ## Prüfung (Prüfer)
-Runde 1, JJJJ-MM-TT: fertig | zurück
-- <Mangel, Schwere, Begründung, Lösungsvorschlag>
+Runde 1, 2026-12-25: **zurück**
+
+Am Gebauten ist nichts auszusetzen, der Entwickler muss nichts ändern. Zwei der vier Kriterien sind aber noch nicht
+erfüllt: Der Push fehlt (Koordinator), und die Schalter auf GitHub sind noch aus (CEO).
+
+- Kriterium 1, **nicht erfüllt:** Über die GitHub-Schnittstelle abgefragt: Secret Scanning, Push Protection und
+  Dependabot-Warnungen sind aus. Die Anleitung liegt vor, ihre Beschriftungen habe ich nicht am Bildschirm geprüft.
+- Kriterium 2, erfüllt: Alle sieben Stellen in `deploy.yml` nutzen eine lange Commit-Kennung mit Versionsnummer. Jede
+  Kennung bei GitHub nachgeschlagen: Sie gehört zur genannten Version und ist derselbe Stand wie bisher `@v7` usw.
+- Kriterium 3, erfüllt: `.github/dependabot.yml` ist da und gilt für die Actions. Ob GitHub sie annimmt, zeigt sich erst
+  nach dem Push.
+- Kriterium 4, **nicht erfüllt:** Der Commit `c4a78c1` liegt nur auf diesem PC. Die App ist erreichbar, aber mit dem
+  Stand davor (`091c5d6`); dessen Lauf war grün.
+- Tests selbst ausgeführt: 130 von 130 grün, im Projekt und in einer frischen Kopie; der Build für die Website läuft.
+  Gegenprobe: Mit `@v7`, ohne Versionskommentar oder ohne `dependabot.yml` schlägt der jeweilige neue Test fehl.
+
+Definition of Done:
+- [ ] Akzeptanzkriterien erfüllt: 1 und 4 offen
+- [x] Tests grün; Browser-Tests entfallen, keine Änderung an der Oberfläche
+- [x] Sicherheits-Grundregeln eingehalten: keine Zugangsdaten, keine neue Bibliothek
+- [x] Doku angepasst: Hinweis in `CLAUDE.md`; README entfällt, für Nutzer ändert sich nichts
+- [x] Umsetzung festgehalten
+- [ ] Prüfer hat „fertig“ gegeben
+
+Mängel:
+- Muss, für den Koordinator: Nicht gepusht. Ohne Push ist nicht belegt, dass die Veröffentlichung mit den festgesetzten
+  Actions funktioniert. Lösungsvorschlag: pushen, dann prüfen, ob der Lauf unter „Actions“ grün ist und die App lädt.
+- Muss, für den CEO: Die drei Schalter sind aus. Ohne sie meldet GitHub weder Geheimnisse noch bekannte Lücken, und das
+  ist das Ziel des Pakets. Lösungsvorschlag: nach der Anleitung oben einschalten.
+
+Für Runde 2 reichen diese beiden Punkte, solange sich am Code nichts ändert.
