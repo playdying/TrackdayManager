@@ -1,6 +1,6 @@
 # Paket 004: Content Security Policy
 
-Stand:        offen
+Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: 003
 Backlog:      B-015
@@ -10,10 +10,10 @@ Der Browser führt nur noch Code aus, der von der App selbst kommt, auch wenn an
 fehlen sollte.
 
 ## Akzeptanzkriterien
-- [ ] Die App sieht aus und bedient sich wie vorher, auch die Schrift und die Graphen.
-- [ ] Sie startet weiterhin offline (auf der Live-Seite oder lokal in Chrome/Edge: Netz trennen, neu laden).
-- [ ] In der Browser-Konsole (F12) erscheint beim normalen Bedienen keine Meldung „Content Security Policy“.
-- [ ] Gegenprobe auf der Testkopie: Diese Zeile in die Konsole einfügen. Der Titel des Tabs bleibt „Trackday Manager“,
+- [x] Die App sieht aus und bedient sich wie vorher, auch die Schrift und die Graphen.
+- [x] Sie startet weiterhin offline (auf der Live-Seite oder lokal in Chrome/Edge: Netz trennen, neu laden).
+- [x] In der Browser-Konsole (F12) erscheint beim normalen Bedienen keine Meldung „Content Security Policy“.
+- [x] Gegenprobe auf der Testkopie: Diese Zeile in die Konsole einfügen. Der Titel des Tabs bleibt „Trackday Manager“,
       und die Konsole meldet, dass etwas blockiert wurde.
       `document.body.insertAdjacentHTML('beforeend', '<img src=x onerror="document.title=1">')`
 
@@ -54,5 +54,38 @@ Hinweise für den Entwickler:
   Download-Weg.
 
 ## Prüfung (Prüfer)
-Runde 1, JJJJ-MM-TT: fertig | zurück
-- <Mangel, Schwere, Begründung, Lösungsvorschlag>
+Runde 1, 2026-12-25: **fertig**
+
+Der Browser führt in der App nur noch Code von der eigenen Seite aus. Aussehen und Bedienung sind gleich geblieben.
+Geprüft ist der Commit `29c9715`. Er ist noch nicht gepusht, die Live-Seite hat den Schutz bis dahin nicht.
+
+Geprüft in Edge ohne Fenster auf `localhost`, mit erfundenen Daten und Mausklicks per Skript, Version davor gegen neue:
+
+- Kriterium 1, erfüllt: Import (Ersetzen und Zusammenführen), Motorrad bearbeiten, neue Session, Filter, Graphen,
+  Setup-Vergleich, Bearbeiten, Verwerfen, Löschen und Export in Handy- und breiter Ansicht. Die Bildschirmfotos sind
+  gleich, bis auf 36 kaum sichtbar abweichende Pixel am Gabel-Symbol in einem Bild. Die Schriften werden geladen.
+- Kriterium 2, erfüllt: Startet nach beendetem Server und getrenntem Netz aus dem Offline-Speicher, frisch installiert
+  und nach einem Update von der alten Version. Beim Update kommt die neue Version beim zweiten Laden, die Daten bleiben.
+- Kriterium 3, erfüllt: beim Bedienen keine CSP-Meldung und kein Fehler, auch nicht mit der manipulierten Sicherung
+  aus Paket 003.
+- Kriterium 4, erfüllt: Vorher wird der Titel zu „1“, jetzt bleibt er „Trackday Manager“ und die Konsole meldet die
+  Blockade. Auch ein eingebettetes Skript, ein Skript von fremder Adresse und ein `javascript:`-Link werden blockiert.
+- Annahmen des Entwicklers: vernünftig. Die zusätzlichen Beschränkungen stören nichts.
+- Tests selbst ausgeführt: 150 von 150 grün, der Build läuft und enthält die neue Datei. Neun Verfälschungen in einer
+  Kopie: Bei sieben schlägt ein Test fehl, bei zwei nicht (siehe Mängel).
+- Nicht geprüft: iPhone, iPad, Safari und Firefox, die Live-Seite, die Speichern-Dialoge des Systems (Ordnerauswahl,
+  Teilen-Menü; im Prüfskript abgeschaltet, nur der Download-Weg lief), echte Daten des CEO.
+
+Definition of Done:
+- [x] Akzeptanzkriterien erfüllt
+- [x] Tests grün; Browser-Tests mit Playwright entfallen, Prüfung im Browser wie in `sprint-1.md` festgelegt
+- [x] Sicherheits-Grundregeln eingehalten: keine Zugangsdaten, keine neue Bibliothek
+- [x] Doku angepasst: `CLAUDE.md` und `README.md`
+- [x] Umsetzung festgehalten
+- [x] Prüfer hat „fertig“ gegeben, mit frischem Kontext
+
+Mängel:
+- Kann, blockiert nicht (B-022): Kein Test merkt es, wenn `js/sw-register.js` nicht mehr in der HTML geladen wird (neue
+  Geräte könnten die App dann nicht offline starten) oder wenn `data:` bei den Bildern fehlt (der Pfeil in Auswahlfeldern
+  verschwände). Außerdem fehlt `csp.test.js` in der Dateiübersicht in `CLAUDE.md`. Lösungsvorschlag: zwei Prüfungen in
+  `tests/csp.test.js` und eine Zeile in `CLAUDE.md` ergänzen.
