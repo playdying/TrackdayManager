@@ -1,6 +1,6 @@
 # Paket 001: Exportdateien sperren
 
-Stand:        offen
+Stand:        in Prüfung
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
 Backlog:      B-016, B-006
@@ -30,10 +30,16 @@ Zu beachten: Braucht die App später eine neue JSON-Datei direkt im Projektordne
 - im Browser mit Playwright: entfällt, keine Änderung an der Oberfläche.
 
 ## Umsetzung (Entwickler)
-- Gebaut: 
-- Annahmen: 
-- Getestet mit: <Befehl und Ergebnis>
-- Offen oder nicht geprüft: 
+- Gebaut: Sperre in `.gitignore` (`/*.json`, `!/manifest.json`, `!/package.json`), Test `tests/gitignore.test.js`,
+  Hinweis in `CLAUDE.md`. Die alte Exportdatei hat der CEO bereits aus dem Projektordner verschieben lassen
+  (Kopie geprüft); das wurde hier nicht erneut ausgeführt.
+- Annahmen: „Im Projektordner speichern“ meint den Ordner selbst, nicht seine Unterordner. Nur die dortigen
+  JSON-Dateien sind gesperrt, so wie unter „Betroffene Bausteine“ beschrieben.
+- Getestet mit: `npm test`, 128 von 128 grün (zwei der neuen Tests waren vor der Änderung an `.gitignore` rot).
+  Zusätzlich leere Dateien `Sicherung.json` und `Trackday-2026-12-25.json` im Projektordner angelegt:
+  `git status` zeigte sie nicht an; danach wieder entfernt.
+- Offen oder nicht geprüft: Nicht über den Speichern-Dialog der App im Browser exportiert; die App hängt `.json`
+  selbst an den Namen. Eine Sicherung in einem Unterordner (z. B. `plan/`) wäre nicht gesperrt.
 
 ## Prüfung (Prüfer)
 Runde 1, JJJJ-MM-TT: fertig | zurück

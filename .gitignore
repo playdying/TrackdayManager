@@ -1,2 +1,8 @@
 # Build-Ausgabe von scripts/build-site.js (wird nur in der GitHub Action erzeugt)
 _site/
+
+# Sicherungsdateien aus der App (beliebiger Name): keine JSON-Datei direkt im Projektordner,
+# außer den beiden Projektdateien. Neue JSON-Dateien dort als Ausnahme eintragen.
+/*.json
+!/manifest.json
+!/package.json

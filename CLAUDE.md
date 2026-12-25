@@ -49,6 +49,7 @@ tests/
   utils.test.js           ← Tests für js/utils.js
   data.test.js            ← Tests für js/data.js (Speichern, Migration, Import)
   build.test.js           ← Tests für Build und Offline-Cache (fehlt eine Datei in sw.js ASSETS?)
+  gitignore.test.js       ← Tests für die Sperre der Sicherungsdateien in .gitignore
   helpers/load-app.js     ← Lädt die Browser-Skripte in eine Node-VM mit simuliertem localStorage
 scripts/
   serve.js                ← Lokaler Dev-Server ohne Abhängigkeiten (App unter /TrackdayManager/ wie auf GitHub Pages)
@@ -70,6 +71,9 @@ README.md                 ← GitHub Projektbeschreibung
 
 Neue Dateien, die die App braucht, immer in `sw.js` unter ASSETS eintragen — sonst fehlen sie offline und online
 (`tests/build.test.js` schlägt dann fehl). Die Cache-Version **nicht** von Hand ändern, sie wird automatisch gesetzt.
+
+`.gitignore` sperrt jede JSON-Datei direkt im Projektordner, damit keine Sicherung ins öffentliche Repo gerät.
+Eine neue JSON-Datei dort, die ins Repo gehört, als Ausnahme eintragen (wie `manifest.json` und `package.json`).
 
 ## Tests & Qualität
 - **Vor jedem Commit `npm test` ausführen — nur bei grünen Tests committen.**
