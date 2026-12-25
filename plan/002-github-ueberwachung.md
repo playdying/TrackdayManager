@@ -1,6 +1,6 @@
 # Paket 002: GitHub-Überwachung einschalten und Actions festsetzen
 
-Stand:        in Prüfung
+Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
 Backlog:      B-014, B-011
@@ -10,13 +10,13 @@ GitHub meldet Geheimnisse und bekannte Lücken von selbst, und die Veröffentlic
 fremder Bausteine.
 
 ## Akzeptanzkriterien
-- [ ] In den Repo-Einstellungen auf GitHub unter „Code security“ (oder „Advanced Security“) sind Secret Scanning,
+- [x] In den Repo-Einstellungen auf GitHub unter „Code security“ (oder „Advanced Security“) sind Secret Scanning,
       Push Protection und Dependabot-Warnungen eingeschaltet. **Diesen Schritt klickst du selbst**, der Entwickler
       liefert die Anleitung.
-- [ ] In `.github/workflows/deploy.yml` steht hinter jeder Action eine lange Commit-Kennung (mit der Versionsnummer als
+- [x] In `.github/workflows/deploy.yml` steht hinter jeder Action eine lange Commit-Kennung (mit der Versionsnummer als
       Kommentar) statt `@v7`.
-- [ ] Es gibt `.github/dependabot.yml`, die neue Versionen der Actions vorschlägt.
-- [ ] Nach dem Push ist der Lauf unter „Actions“ grün und die App online erreichbar.
+- [x] Es gibt `.github/dependabot.yml`, die neue Versionen der Actions vorschlägt.
+- [x] Nach dem Push ist der Lauf unter „Actions“ grün und die App online erreichbar.
 
 ## Betroffene Bausteine
 - `.github/workflows/deploy.yml`
@@ -87,3 +87,31 @@ Mängel:
   ist das Ziel des Pakets. Lösungsvorschlag: nach der Anleitung oben einschalten.
 
 Für Runde 2 reichen diese beiden Punkte, solange sich am Code nichts ändert.
+
+Runde 2, 2026-12-25: **fertig**
+
+Alle drei Schalter sind richtig gesetzt, und die Veröffentlichung mit den festgesetzten Actions funktioniert. Am Code hat
+sich seit Runde 1 nichts geändert.
+
+- Kriterium 1, erfüllt: Über die GitHub-Schnittstelle abgefragt: Secret Scanning, Push Protection und
+  Dependabot-Warnungen sind an. Zurzeit gibt es keine offene Meldung.
+- Kriterium 2, erfüllt: Alle Kennungen erneut bei GitHub nachgeschlagen, sie passen zu den genannten Versionen.
+- Kriterium 3, erfüllt: GitHub hat `dependabot.yml` angenommen. Der erste Suchlauf war grün, hat alle fünf Actions
+  gefunden und keine neuere Version gemeldet.
+- Kriterium 4, erfüllt: Der Lauf zu `a39f7dc` ist grün (Tests und Veröffentlichung). Die App lädt im Browser und ist
+  online auf genau diesem Stand.
+- Tests selbst ausgeführt: 130 von 130 grün. Die Gegenprobe aus Runde 1 habe ich nicht wiederholt.
+- Nicht geprüft: ob GitHub bei einem echten Fund wirklich meldet oder einen Push sperrt (kein Probe-Geheimnis
+  hochgeladen).
+- Zur Kenntnis: Der Dependabot-Suchlauf meldet im Protokoll, dass er den Leitstand (`SV-Leitstand`) nicht laden konnte.
+  Er lief trotzdem durch, für die Actions wird der Leitstand nicht gebraucht.
+
+Definition of Done:
+- [x] Akzeptanzkriterien erfüllt
+- [x] Tests grün; Browser-Tests entfallen, keine Änderung an der Oberfläche
+- [x] Sicherheits-Grundregeln eingehalten: keine Zugangsdaten, keine neue Bibliothek
+- [x] Doku angepasst: Hinweis in `CLAUDE.md`; README entfällt, für Nutzer ändert sich nichts
+- [x] Umsetzung festgehalten
+- [x] Prüfer hat „fertig“ gegeben, mit frischem Kontext
+
+Mängel: keine
