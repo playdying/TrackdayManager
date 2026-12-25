@@ -17,8 +17,8 @@ function createLocalStorage(initial = {}) {
   };
 }
 
-function loadScripts(files, { localStorage = createLocalStorage(), console: con = console } = {}) {
-  const context = vm.createContext({ localStorage, crypto: globalThis.crypto, console: con });
+function loadScripts(files, { localStorage = createLocalStorage(), console: con = console, globals = {} } = {}) {
+  const context = vm.createContext({ localStorage, crypto: globalThis.crypto, console: con, ...globals });
   for (const file of files) {
     const code = fs.readFileSync(path.join(ROOT, file), 'utf8');
     vm.runInContext(code, context, { filename: file });

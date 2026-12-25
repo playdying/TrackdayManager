@@ -70,16 +70,16 @@ const ScreenSetup = (() => {
           </svg>
         </button>
         <div style="text-align:center">
-          <div style="font-family:var(--font-display);font-size:15px;font-weight:700">${_esc(vehicle.name)}</div>
+          <div style="font-family:var(--font-display);font-size:15px;font-weight:700">${escapeHtml(vehicle.name)}</div>
           <div class="setup-subtitle">${_editSession ? 'Session bearbeiten'
-            : `${_esc(_wizardState.strecke)} · ${App.conditionIcon(_wizardState.bedingung, 13)} ${_wizardState.bedingung === 'nass' ? 'Nass' : 'Trocken'}`}</div>
+            : `${escapeHtml(_wizardState.strecke)} · ${App.conditionIcon(_wizardState.bedingung, 13)} ${_wizardState.bedingung === 'nass' ? 'Nass' : 'Trocken'}`}</div>
         </div>
         <div style="width:44px"></div>
       </div>
 
       <div class="scroll-content setup-content">
         ${last ? `<div class="setup-hint">
-          Vorausgefüllt aus der letzten Session vom ${_formatDate(last.datum)}. Was du änderst, wird blau markiert.
+          Vorausgefüllt aus der letzten Session vom ${escapeHtml(formatDate(last.datum))}. Was du änderst, wird blau markiert.
         </div>` : ''}
 
         <!-- Ab Tablet-Breite zwei Spalten: Gabel | Federbein, Reifen vorne | hinten (Raster in app.css) -->
@@ -96,7 +96,7 @@ const ScreenSetup = (() => {
           <div class="setup-section-body">
             <div class="field-group" style="margin-bottom:0">
               <label class="field-label" for="setup-bestzeit">Zeit (M:SS.mmm)</label>
-              <input class="field-input bestzeit-input" id="setup-bestzeit" value="${_esc(_editSession?.bestzeit || '')}" placeholder="2:04.381" inputmode="numeric">
+              <input class="field-input bestzeit-input" id="setup-bestzeit" value="${escapeHtml(_editSession?.bestzeit)}" placeholder="2:04.381" inputmode="numeric">
               <div class="field-hint">Nur Ziffern tippen, z.B. 204381 wird zu 2:04.381</div>
             </div>
           </div>
@@ -114,18 +114,18 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Datum</label>
-                <input class="field-input" type="date" id="edit-datum" value="${_esc(_editSession.datum || '')}">
+                <input class="field-input" type="date" id="edit-datum" value="${escapeHtml(_editSession.datum)}">
               </div>
               <div class="field-group">
                 <label class="field-label">Uhrzeit</label>
-                <input class="field-input" type="time" id="edit-uhrzeit" value="${_esc(_editSession.uhrzeit || '')}">
+                <input class="field-input" type="time" id="edit-uhrzeit" value="${escapeHtml(_editSession.uhrzeit)}">
               </div>
             </div>
             <div class="field-group">
               <label class="field-label">Strecke</label>
-              <input class="field-input" id="edit-strecke" list="edit-strecke-list" value="${_esc(_editSession.strecke || '')}">
+              <input class="field-input" id="edit-strecke" list="edit-strecke-list" value="${escapeHtml(_editSession.strecke)}">
               <datalist id="edit-strecke-list">
-                ${STRECKEN.map(s => `<option value="${_esc(s.name)}">`).join('')}
+                ${STRECKEN.map(s => `<option value="${escapeHtml(s.name)}">`).join('')}
               </datalist>
             </div>
             <div class="field-group">
@@ -138,11 +138,11 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Lufttemperatur (°C)</label>
-                <input class="field-input" type="number" step="0.01" id="edit-luft" value="${_editSession.temperatur?.luft ?? ''}">
+                <input class="field-input" type="number" step="0.01" id="edit-luft" value="${escapeHtml(_editSession.temperatur?.luft)}">
               </div>
               <div class="field-group">
                 <label class="field-label">Asphalttemperatur (°C)</label>
-                <input class="field-input" type="number" step="0.01" id="edit-asphalt" value="${_editSession.temperatur?.asphalt ?? ''}">
+                <input class="field-input" type="number" step="0.01" id="edit-asphalt" value="${escapeHtml(_editSession.temperatur?.asphalt)}">
               </div>
             </div>
           </div>
@@ -160,38 +160,38 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Negativfederweg (mm)</label>
-                <input class="field-input" type="number" step="0.01" id="gabel-negfed" value="${pre.gabel?.negativfederweg_mm ?? ''}" placeholder="z.B. 28">
+                <input class="field-input" type="number" step="0.01" id="gabel-negfed" value="${escapeHtml(pre.gabel?.negativfederweg_mm)}" placeholder="z.B. 28">
               </div>
               <div class="field-group">
                 <label class="field-label">Durchstreckung (mm)</label>
-                <input class="field-input" type="number" step="0.01" id="gabel-durch" value="${pre.gabel?.durchstreckung_mm ?? ''}" placeholder="z.B. 12">
+                <input class="field-input" type="number" step="0.01" id="gabel-durch" value="${escapeHtml(pre.gabel?.durchstreckung_mm)}" placeholder="z.B. 12">
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Federvorspannung (Umdr. Zu)</label>
-                <input class="field-input" type="number" step="0.5" id="gabel-federvsp" value="${pre.gabel?.federvorspannung ?? ''}" placeholder="optional">
+                <input class="field-input" type="number" step="0.5" id="gabel-federvsp" value="${escapeHtml(pre.gabel?.federvorspannung)}" placeholder="optional">
               </div>
               <div class="field-group"></div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Druckstufe (Klicks Offen)</label>
-                <input class="field-input" type="number" step="1" id="gabel-druck" value="${pre.gabel?.druckstufe_klicks ?? ''}" placeholder="z.B. 12">
+                <input class="field-input" type="number" step="1" id="gabel-druck" value="${escapeHtml(pre.gabel?.druckstufe_klicks)}" placeholder="z.B. 12">
               </div>
               <div class="field-group">
                 <label class="field-label">Zugstufe (Klicks Offen)</label>
-                <input class="field-input" type="number" step="1" id="gabel-zug" value="${pre.gabel?.zugstufe_klicks ?? ''}" placeholder="z.B. 8">
+                <input class="field-input" type="number" step="1" id="gabel-zug" value="${escapeHtml(pre.gabel?.zugstufe_klicks)}" placeholder="z.B. 8">
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Öltyp</label>
-                <input class="field-input" id="gabel-oeltyp" value="${_esc(pre.gabel?.oeltyp ?? '')}" placeholder="z.B. 5W">
+                <input class="field-input" id="gabel-oeltyp" value="${escapeHtml(pre.gabel?.oeltyp)}" placeholder="z.B. 5W">
               </div>
               <div class="field-group">
                 <label class="field-label">Öllevel (mm)</label>
-                <input class="field-input" type="number" step="0.01" id="gabel-oelstand" value="${pre.gabel?.oelstand_mm ?? ''}" placeholder="z.B. 110">
+                <input class="field-input" type="number" step="0.01" id="gabel-oelstand" value="${escapeHtml(pre.gabel?.oelstand_mm)}" placeholder="z.B. 110">
               </div>
             </div>
           </div>
@@ -209,32 +209,32 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Negativfederweg (mm)</label>
-                <input class="field-input" type="number" step="0.01" id="fb-negfed" value="${pre.federbein?.negativfederweg_mm ?? ''}" placeholder="z.B. 22">
+                <input class="field-input" type="number" step="0.01" id="fb-negfed" value="${escapeHtml(pre.federbein?.negativfederweg_mm)}" placeholder="z.B. 22">
               </div>
               <div class="field-group">
                 <label class="field-label">Höhe (mm)</label>
-                <input class="field-input" type="number" step="0.01" id="fb-hoehe" value="${pre.federbein?.hoehe_mm ?? ''}" placeholder="z.B. 820">
+                <input class="field-input" type="number" step="0.01" id="fb-hoehe" value="${escapeHtml(pre.federbein?.hoehe_mm)}" placeholder="z.B. 820">
               </div>
             </div>
             <div class="field-group">
               <label class="field-label">Messpunkt</label>
-              <input class="field-input" id="fb-messpunkt" value="${_esc(pre.federbein?.messpunkt || '')}" placeholder="z.B. Kettenspanner, Schwinge…">
+              <input class="field-input" id="fb-messpunkt" value="${escapeHtml(pre.federbein?.messpunkt)}" placeholder="z.B. Kettenspanner, Schwinge…">
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Federvorspannung (Umdr. Zu)</label>
-                <input class="field-input" type="number" step="0.5" id="fb-federvsp" value="${pre.federbein?.federvorspannung ?? ''}" placeholder="optional">
+                <input class="field-input" type="number" step="0.5" id="fb-federvsp" value="${escapeHtml(pre.federbein?.federvorspannung)}" placeholder="optional">
               </div>
               <div class="field-group"></div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Druckstufe (Klicks Offen)</label>
-                <input class="field-input" type="number" step="1" id="fb-druck" value="${pre.federbein?.druckstufe_klicks ?? ''}" placeholder="z.B. 10">
+                <input class="field-input" type="number" step="1" id="fb-druck" value="${escapeHtml(pre.federbein?.druckstufe_klicks)}" placeholder="z.B. 10">
               </div>
               <div class="field-group">
                 <label class="field-label">Zugstufe (Klicks Offen)</label>
-                <input class="field-input" type="number" step="1" id="fb-zug" value="${pre.federbein?.zugstufe_klicks ?? ''}" placeholder="z.B. 6">
+                <input class="field-input" type="number" step="1" id="fb-zug" value="${escapeHtml(pre.federbein?.zugstufe_klicks)}" placeholder="z.B. 6">
               </div>
             </div>
           </div>
@@ -253,17 +253,17 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Ritzel (Zähne)</label>
-                <input class="field-input" type="number" step="1" id="sek-ritzel" value="${pre.sekundaer?.ritzel ?? ''}" placeholder="z.B. 16">
+                <input class="field-input" type="number" step="1" id="sek-ritzel" value="${escapeHtml(pre.sekundaer?.ritzel)}" placeholder="z.B. 16">
               </div>
               <div class="field-group">
                 <label class="field-label">Kettenrad (Zähne)</label>
-                <input class="field-input" type="number" step="1" id="sek-kettenrad" value="${pre.sekundaer?.kettenrad ?? ''}" placeholder="z.B. 42">
+                <input class="field-input" type="number" step="1" id="sek-kettenrad" value="${escapeHtml(pre.sekundaer?.kettenrad)}" placeholder="z.B. 42">
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Kettenlänge (Glieder)</label>
-                <input class="field-input" type="number" step="1" id="sek-kettenlaenge" value="${pre.sekundaer?.kettenlaenge ?? ''}" placeholder="z.B. 112">
+                <input class="field-input" type="number" step="1" id="sek-kettenlaenge" value="${escapeHtml(pre.sekundaer?.kettenlaenge)}" placeholder="z.B. 112">
               </div>
               <div class="field-group">
                 <label class="field-label">Übersetzung</label>
@@ -285,21 +285,21 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Hersteller</label>
-                <input class="field-input" id="reifen-v-hersteller" value="${_esc(pre.reifen?.vorne?.hersteller || '')}" placeholder="z.B. Pirelli">
+                <input class="field-input" id="reifen-v-hersteller" value="${escapeHtml(pre.reifen?.vorne?.hersteller)}" placeholder="z.B. Pirelli">
               </div>
               <div class="field-group">
                 <label class="field-label">Modell</label>
-                <input class="field-input" id="reifen-v-modell" value="${_esc(pre.reifen?.vorne?.modell || '')}" placeholder="z.B. Diablo SC">
+                <input class="field-input" id="reifen-v-modell" value="${escapeHtml(pre.reifen?.vorne?.modell)}" placeholder="z.B. Diablo SC">
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Compound</label>
-                <input class="field-input" id="reifen-v-compound" value="${_esc(pre.reifen?.vorne?.compound || '')}" placeholder="z.B. SC1">
+                <input class="field-input" id="reifen-v-compound" value="${escapeHtml(pre.reifen?.vorne?.compound)}" placeholder="z.B. SC1">
               </div>
               <div class="field-group">
                 <label class="field-label">Druck (bar)</label>
-                <input class="field-input" type="number" step="0.01" id="reifen-v-druck" value="${pre.reifen?.vorne?.druck ?? ''}" placeholder="z.B. 2.10">
+                <input class="field-input" type="number" step="0.01" id="reifen-v-druck" value="${escapeHtml(pre.reifen?.vorne?.druck)}" placeholder="z.B. 2.10">
               </div>
             </div>
           </div>
@@ -317,21 +317,21 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Hersteller</label>
-                <input class="field-input" id="reifen-h-hersteller" value="${_esc(pre.reifen?.hinten?.hersteller || '')}" placeholder="z.B. Pirelli">
+                <input class="field-input" id="reifen-h-hersteller" value="${escapeHtml(pre.reifen?.hinten?.hersteller)}" placeholder="z.B. Pirelli">
               </div>
               <div class="field-group">
                 <label class="field-label">Modell</label>
-                <input class="field-input" id="reifen-h-modell" value="${_esc(pre.reifen?.hinten?.modell || '')}" placeholder="z.B. Diablo SC">
+                <input class="field-input" id="reifen-h-modell" value="${escapeHtml(pre.reifen?.hinten?.modell)}" placeholder="z.B. Diablo SC">
               </div>
             </div>
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">Compound</label>
-                <input class="field-input" id="reifen-h-compound" value="${_esc(pre.reifen?.hinten?.compound || '')}" placeholder="z.B. SC0">
+                <input class="field-input" id="reifen-h-compound" value="${escapeHtml(pre.reifen?.hinten?.compound)}" placeholder="z.B. SC0">
               </div>
               <div class="field-group">
                 <label class="field-label">Druck (bar)</label>
-                <input class="field-input" type="number" step="0.01" id="reifen-h-druck" value="${pre.reifen?.hinten?.druck ?? ''}" placeholder="z.B. 1.90">
+                <input class="field-input" type="number" step="0.01" id="reifen-h-druck" value="${escapeHtml(pre.reifen?.hinten?.druck)}" placeholder="z.B. 1.90">
               </div>
             </div>
           </div>
@@ -349,11 +349,11 @@ const ScreenSetup = (() => {
             <div class="field-row">
               <div class="field-group">
                 <label class="field-label">TC Stufe</label>
-                <input class="field-input" type="number" step="1" id="elek-tc-stufe" value="${pre.elektronik?.tc_stufe ?? ''}" placeholder="z.B. 3">
+                <input class="field-input" type="number" step="1" id="elek-tc-stufe" value="${escapeHtml(pre.elektronik?.tc_stufe)}" placeholder="z.B. 3">
               </div>
               <div class="field-group">
                 <label class="field-label">Motor Modus</label>
-                <input class="field-input" id="elek-tc-modus" value="${_esc(pre.elektronik?.tc_modus ?? '')}" placeholder="z.B. A, Sport, 2">
+                <input class="field-input" id="elek-tc-modus" value="${escapeHtml(pre.elektronik?.tc_modus)}" placeholder="z.B. A, Sport, 2">
               </div>
             </div>
           </div>
@@ -389,7 +389,7 @@ const ScreenSetup = (() => {
             Notiz
           </div>
           <div class="setup-section-body">
-            <textarea class="field-input" id="setup-notiz" placeholder="Was hat sich verändert? Warum diese Einstellung?" style="min-height:120px">${_esc(_editSession?.notiz || '')}</textarea>
+            <textarea class="field-input" id="setup-notiz" placeholder="Was hat sich verändert? Warum diese Einstellung?" style="min-height:120px">${escapeHtml(_editSession?.notiz)}</textarea>
           </div>
         </div>
 
@@ -577,17 +577,6 @@ const ScreenSetup = (() => {
     App.navigate('zeiten');
     if (newBest) App.toast(`★ Neue Bestzeit: ${saved.bestzeit}`, { highlight: true });
     else App.toast(isEdit ? 'Änderungen gespeichert' : 'Session gespeichert');
-  }
-
-  function _formatDate(dateStr) {
-    if (!dateStr) return '';
-    const [y, m, d] = dateStr.split('-');
-    return `${d}.${m}.${y}`;
-  }
-
-  function _esc(str) {
-    if (!str && str !== 0) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   return { render, startWithWizardState, startWithSession };

@@ -82,10 +82,10 @@ const ScreenWizard = (() => {
             <p class="empty-state-text">Lege zuerst ein Motorrad in der Motorräder-Ansicht an.</p>
             <button class="btn btn-primary mt-16" id="wizard-go-vehicles">Zu Motorräder</button>
           </div>` : vehicles.map(v => `
-          <div class="list-item ${state.vehicleId === v.id ? 'active' : ''}" data-select-vehicle="${v.id}">
+          <div class="list-item ${state.vehicleId === v.id ? 'active' : ''}" data-select-vehicle="${escapeHtml(v.id)}">
             <div>
-              <div class="list-item-name">${_esc(v.name)}</div>
-              <div class="list-item-meta">${[v.year, v.motor?.hubraum, v.motor?.leistung].filter(Boolean).join(' · ')}</div>
+              <div class="list-item-name">${escapeHtml(v.name)}</div>
+              <div class="list-item-meta">${[v.year, v.motor?.hubraum, v.motor?.leistung].filter(hasValue).map(escapeHtml).join(' · ')}</div>
             </div>
             ${_chevron(state.vehicleId === v.id)}
           </div>`).join('')}
@@ -153,22 +153,22 @@ const ScreenWizard = (() => {
         <div class="field-row">
           <div class="field-group">
             <label class="field-label">Datum</label>
-            <input class="field-input" type="date" id="wiz-datum" value="${state.datum}">
+            <input class="field-input" type="date" id="wiz-datum" value="${escapeHtml(state.datum)}">
           </div>
           <div class="field-group">
             <label class="field-label">Uhrzeit</label>
-            <input class="field-input" type="time" id="wiz-uhrzeit" value="${state.uhrzeit}">
+            <input class="field-input" type="time" id="wiz-uhrzeit" value="${escapeHtml(state.uhrzeit)}">
           </div>
         </div>
 
         <div class="field-row">
           <div class="field-group">
             <label class="field-label">Lufttemperatur (°C)</label>
-            <input class="field-input" type="number" step="0.01" id="wiz-luft" value="${state.temperatur.luft}" placeholder="z.B. 22">
+            <input class="field-input" type="number" step="0.01" id="wiz-luft" value="${escapeHtml(state.temperatur.luft)}" placeholder="z.B. 22">
           </div>
           <div class="field-group">
             <label class="field-label">Asphalttemperatur (°C)</label>
-            <input class="field-input" type="number" step="0.01" id="wiz-asphalt" value="${state.temperatur.asphalt}" placeholder="z.B. 38">
+            <input class="field-input" type="number" step="0.01" id="wiz-asphalt" value="${escapeHtml(state.temperatur.asphalt)}" placeholder="z.B. 38">
           </div>
         </div>
 
@@ -243,11 +243,11 @@ const ScreenWizard = (() => {
           <div class="field-row">
             <div class="field-group">
               <label class="field-label">Streckenname</label>
-              <input class="field-input" id="eigene-name" value="${state.eigeneStrecke ? _esc(state.strecke || '') : ''}" placeholder="Streckenname">
+              <input class="field-input" id="eigene-name" value="${state.eigeneStrecke ? escapeHtml(state.strecke || '') : ''}" placeholder="Streckenname">
             </div>
             <div class="field-group">
               <label class="field-label">Länge (km)</label>
-              <input class="field-input" id="eigene-km" value="${state.eigeneStrecke ? _esc(state.streckeKm || '') : ''}" placeholder="z.B. 4.200" type="number" step="0.001">
+              <input class="field-input" id="eigene-km" value="${state.eigeneStrecke ? escapeHtml(state.streckeKm || '') : ''}" placeholder="z.B. 4.200" type="number" step="0.001">
             </div>
           </div>
           <button class="btn btn-primary btn-full" id="wizard-next-3">Setup erfassen</button>
@@ -291,18 +291,13 @@ const ScreenWizard = (() => {
   function _trackItem(t) {
     const active = state.strecke === t.name && !state.eigeneStrecke;
     return `
-      <div class="list-item ${active ? 'active' : ''}" data-select-track="${_esc(t.name)}" data-km="${_esc(t.km)}">
-        <span class="list-item-name">${_esc(t.name)}</span>
+      <div class="list-item ${active ? 'active' : ''}" data-select-track="${escapeHtml(t.name)}" data-km="${escapeHtml(t.km)}">
+        <span class="list-item-name">${escapeHtml(t.name)}</span>
         <span style="display:flex;align-items:center;gap:8px">
-          ${t.km ? `<span class="list-item-meta">${_esc(formatDecimal(t.km))} km</span>` : ''}
+          ${t.km ? `<span class="list-item-meta">${escapeHtml(formatDecimal(t.km))} km</span>` : ''}
           ${_chevron(active)}
         </span>
       </div>`;
-  }
-
-  function _esc(str) {
-    if (!str) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   return { start, render };

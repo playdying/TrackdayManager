@@ -556,3 +556,39 @@ describe('countLabel', () => {
     assert.equal(countLabel(0, 'Session', 'Sessions'), '0 Sessions');
   });
 });
+
+describe('escapeHtml', () => {
+  const escapeHtml = app.get('escapeHtml');
+
+  it('macht Sonderzeichen zu Text', () => {
+    assert.equal(escapeHtml(`<img src="x" alt='y'> & Co`),
+      '&lt;img src=&quot;x&quot; alt=&#39;y&#39;&gt; &amp; Co');
+  });
+
+  it('behält 0 als 0', () => {
+    assert.equal(escapeHtml(0), '0');
+    assert.equal(escapeHtml('0'), '0');
+  });
+
+  it('gibt für leer und fehlend einen leeren Text', () => {
+    for (const value of ['', null, undefined]) assert.equal(escapeHtml(value), '');
+  });
+});
+
+describe('formatDate', () => {
+  const formatDate = app.get('formatDate');
+
+  it('zeigt JJJJ-MM-TT als TT.MM.JJJJ', () => {
+    assert.equal(formatDate('2026-05-16'), '16.05.2026');
+  });
+
+  it('gibt für leer und fehlend einen leeren Text', () => {
+    for (const value of ['', null, undefined]) assert.equal(formatDate(value), '');
+  });
+
+  it('lässt alles andere unverändert', () => {
+    assert.equal(formatDate('<b>x</b>'), '<b>x</b>');
+    assert.equal(formatDate('16.05.2026'), '16.05.2026');
+    assert.equal(formatDate(20260516), '20260516');
+  });
+});

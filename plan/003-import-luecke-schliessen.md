@@ -35,10 +35,19 @@ Nicht Teil des Pakets: Das Abweisen falsch aufgebauter Importdateien (B-002, *sp
   manipulierte Datei importieren und alle vier Ansichten durchklicken.
 
 ## Umsetzung (Entwickler)
-- Gebaut: 
-- Annahmen: 
-- Getestet mit: <Befehl und Ergebnis>
-- Offen oder nicht geprüft: 
+- Gebaut: `escapeHtml()`, `formatDate()` und `hasValue()` in `js/utils.js`, die eigenen Kopien in den Ansichten sind
+  entfernt. Alle HTML-Ausgaben der vier Ansichten maskiert (auch IDs, Zahlenfelder, Bedingung). CSS-Selektoren mit IDs
+  nutzen `CSS.escape()`. 0 wird angezeigt (Baujahr, Hubraum, Leistung, Details, Textfelder im Setup). Manipulierte
+  Testdatei `tests/fixtures/manipulierte-sicherung.json`, Test `tests/screens.test.js`, Hinweis in `CLAUDE.md`.
+- Annahmen: Ein Datum, das nicht die Form JJJJ-MM-TT hat, wird unverändert als Text gezeigt. Bei Ritzel oder
+  Kettenrad 0 stehen nur die beiden Werte da, ohne Verhältnis.
+- Getestet mit: `node --test`, 145 von 145 grün (die neuen Tests waren vor dem Umbau rot). Im Vorschau-Browser unter
+  `http://127.0.0.1:3000` die Testdatei über die Import-Funktion geladen (per Skript ausgelöst) und Motorräder, Wizard,
+  Setup und Sessions durchgeklickt: kein eingeschleustes Element, nichts ausgeführt, keine Fehler. Danach die
+  Testdaten dort gelöscht. Normale Beispieldaten ergeben in 18 HTML-Ausgaben exakt dasselbe wie vor dem Umbau.
+- Offen oder nicht geprüft: Kriterium 1 und 2 noch nicht von Hand durch den CEO, nicht auf iPhone oder iPad. Falsch
+  aufgebaute Dateien (z. B. Zahl statt Text bei Bestzeit oder Strecke) können die Sessions-Ansicht weiter zum Absturz
+  bringen, das gehört zu B-002.
 
 ## Prüfung (Prüfer)
 Runde 1, JJJJ-MM-TT: fertig | zurück

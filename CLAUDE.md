@@ -33,7 +33,7 @@ TrackdayManager.html      ← App-Shell: nur HTML-Gerüst, lädt CSS + JS extern
 css/
   app.css                 ← Komplettes Dark-Theme Design-System
 js/
-  utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Bestzeiten je Gruppe, Chart-Gruppen, Kategorien, Filter, Texte)
+  utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Bestzeiten je Gruppe, Chart-Gruppen, Kategorien, Filter, Texte, escapeHtml, formatDate)
   data.js                 ← Datenschicht: localStorage, CRUD, Migration, Export/Import
   screen-fahrzeuge.js     ← Motorrad-Verwaltung (CRUD mit Inline-Edit)
   screen-wizard.js        ← Wizard: Motorrad (nur bei mehreren) → Bedingungen → Strecke; Antippen geht direkt weiter
@@ -51,6 +51,8 @@ package.json              ← Nur Skripte (npm test, npm start, npm run build) �
 tests/
   utils.test.js           ← Tests für js/utils.js
   data.test.js            ← Tests für js/data.js (Speichern, Migration, Import)
+  screens.test.js         ← Ansichten mit manipulierten Daten: alles nur Text, 0 bleibt 0
+  fixtures/               ← Manipulierte Sicherungsdatei (nur erfundene Daten)
   build.test.js           ← Tests für Build und Offline-Cache (fehlt eine Datei in sw.js ASSETS?)
   ci.test.js              ← Tests für die GitHub-Dateien (Actions festgesetzt, Dependabot-Datei da)
   gitignore.test.js       ← Tests für die Sperre der Sicherungsdateien in .gitignore
@@ -233,6 +235,9 @@ Farbschema nach der Suzuki-GSX-R-Lackierung des Users (#326). Alle Farben nur al
   180/192 per System.Drawing herunterskalieren — Edge kann keine Fenster < ~500px)
 
 ## Wichtige Designentscheidungen
+- Alles aus gespeicherten oder importierten Daten (auch IDs und Zahlenfelder) geht durch `escapeHtml()` (utils.js),
+  bevor es in `innerHTML` landet; in CSS-Selektoren durch `CSS.escape()`. Keine eigenen Kopien je Screen
+- Ob ein Wert eingetragen ist, entscheidet `hasValue()` (0 zählt), nicht die Wahrheitsprüfung
 - Alle Felder optional (leerer String = nicht gesetzt)
 - Setup-Screen: Felder werden aus der neuesten Session (nach Datum) pro Motorrad vorausgefüllt
 - Edit-Modus: `ScreenSetup.startWithSession(session)` lädt bestehende Session zum Bearbeiten

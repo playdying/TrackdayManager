@@ -1,0 +1,270 @@
+{
+  "version": 2,
+  "app": "trackday-manager",
+  "exportedAt": "2026-12-25T00:00:00.000Z",
+  "data": {
+    "vehicles": [
+      {
+        "id": "\"><img src=x alt=vid onerror=\"document.title='AUSGEFUEHRT'\">",
+        "name": "\"><img src=x alt=name onerror=\"document.title='AUSGEFUEHRT'\">",
+        "year": "\"><img src=x alt=year onerror=\"document.title='AUSGEFUEHRT'\">",
+        "umbauten": [
+          "\"><img src=x alt=umbau onerror=\"document.title='AUSGEFUEHRT'\">"
+        ],
+        "notizen": "\"><img src=x alt=notizen onerror=\"document.title='AUSGEFUEHRT'\">",
+        "motor": {
+          "hubraum": "\"><img src=x alt=motor_hubraum onerror=\"document.title='AUSGEFUEHRT'\">",
+          "leistung": "\"><img src=x alt=motor_leistung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "drehmoment": "\"><img src=x alt=motor_drehmoment onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "fahrwerk": {
+          "daempfer_vorne": "\"><img src=x alt=fahrwerk_daempfer_vorne onerror=\"document.title='AUSGEFUEHRT'\">",
+          "daempfer_hinten": "\"><img src=x alt=fahrwerk_daempfer_hinten onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federn_vorne": "\"><img src=x alt=fahrwerk_federn_vorne onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federn_hinten": "\"><img src=x alt=fahrwerk_federn_hinten onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "bremsen": {
+          "belaege_vorne": "\"><img src=x alt=bremsen_belaege_vorne onerror=\"document.title='AUSGEFUEHRT'\">",
+          "belaege_hinten": "\"><img src=x alt=bremsen_belaege_hinten onerror=\"document.title='AUSGEFUEHRT'\">",
+          "scheibe_vorne": "\"><img src=x alt=bremsen_scheibe_vorne onerror=\"document.title='AUSGEFUEHRT'\">",
+          "scheibe_hinten": "\"><img src=x alt=bremsen_scheibe_hinten onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "getriebe": {
+          "uebersetzung": "\"><img src=x alt=getriebe_uebersetzung onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gewicht": {
+          "leergewicht": "\"><img src=x alt=gewicht_leergewicht onerror=\"document.title='AUSGEFUEHRT'\">",
+          "fahrer": "\"><img src=x alt=gewicht_fahrer onerror=\"document.title='AUSGEFUEHRT'\">",
+          "ballast": "\"><img src=x alt=gewicht_ballast onerror=\"document.title='AUSGEFUEHRT'\">"
+        }
+      },
+      {
+        "id": "probe-null",
+        "name": "Probe Null",
+        "year": 0,
+        "motor": {
+          "hubraum": 0,
+          "leistung": 0,
+          "drehmoment": 0
+        },
+        "umbauten": [],
+        "notizen": ""
+      }
+    ],
+    "sessions": [
+      {
+        "id": "\"><img src=x alt=sid1 onerror=\"document.title='AUSGEFUEHRT'\">",
+        "vehicleId": "\"><img src=x alt=vid onerror=\"document.title='AUSGEFUEHRT'\">",
+        "datum": "\"><img src=x alt=datum onerror=\"document.title='AUSGEFUEHRT'\">",
+        "uhrzeit": "\"><img src=x alt=uhrzeit onerror=\"document.title='AUSGEFUEHRT'\">",
+        "strecke": "\"><img src=x alt=strecke onerror=\"document.title='AUSGEFUEHRT'\">",
+        "streckeKm": "\"><img src=x alt=km onerror=\"document.title='AUSGEFUEHRT'\">",
+        "bedingung": "trocken",
+        "temperatur": {
+          "luft": "\"><img src=x alt=luft onerror=\"document.title='AUSGEFUEHRT'\">",
+          "asphalt": "\"><img src=x alt=asphalt onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "reifen": {
+          "vorne": {
+            "hersteller": "\"><img src=x alt=v_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=v_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=v_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=v_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          },
+          "hinten": {
+            "hersteller": "\"><img src=x alt=h_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=h_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=h_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=h_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          }
+        },
+        "elektronik": {
+          "tc_stufe": "\"><img src=x alt=tcstufe onerror=\"document.title='AUSGEFUEHRT'\">",
+          "tc_modus": "\"><img src=x alt=tcmodus onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gasgriff_rolle": "\"><img src=x alt=gasgriff onerror=\"document.title='AUSGEFUEHRT'\">",
+        "sekundaer": {
+          "ritzel": "\"><img src=x alt=sek_ritzel onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenrad": "\"><img src=x alt=sek_kettenrad onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenlaenge": "\"><img src=x alt=sek_kettenlaenge onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gabel": {
+          "negativfederweg_mm": "\"><img src=x alt=gabel_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "durchstreckung_mm": "\"><img src=x alt=gabel_durchstreckung_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=gabel_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=gabel_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=gabel_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oeltyp": "\"><img src=x alt=gabel_oeltyp onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oelstand_mm": "\"><img src=x alt=gabel_oelstand_mm onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "federbein": {
+          "negativfederweg_mm": "\"><img src=x alt=fb_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "hoehe_mm": "\"><img src=x alt=fb_hoehe_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "messpunkt": "\"><img src=x alt=fb_messpunkt onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=fb_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=fb_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=fb_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "bestzeit": "\"><img src=x alt=bestzeit onerror=\"document.title='AUSGEFUEHRT'\">",
+        "notiz": "\"><img src=x alt=notiz onerror=\"document.title='AUSGEFUEHRT'\">",
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "\"><img src=x alt=sid2 onerror=\"document.title='AUSGEFUEHRT'\">",
+        "vehicleId": "\"><img src=x alt=vid onerror=\"document.title='AUSGEFUEHRT'\">",
+        "datum": "\"><img src=x alt=datum onerror=\"document.title='AUSGEFUEHRT'\">",
+        "uhrzeit": "\"><img src=x alt=uhrzeit onerror=\"document.title='AUSGEFUEHRT'\">",
+        "strecke": "\"><img src=x alt=strecke onerror=\"document.title='AUSGEFUEHRT'\">",
+        "streckeKm": "\"><img src=x alt=km onerror=\"document.title='AUSGEFUEHRT'\">",
+        "bedingung": "trocken",
+        "temperatur": {
+          "luft": "\"><img src=x alt=luft onerror=\"document.title='AUSGEFUEHRT'\">",
+          "asphalt": "\"><img src=x alt=asphalt onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "reifen": {
+          "vorne": {
+            "hersteller": "\"><img src=x alt=v_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=v_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=v_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=v_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          },
+          "hinten": {
+            "hersteller": "\"><img src=x alt=h_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=h_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=h_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=h_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          }
+        },
+        "elektronik": {
+          "tc_stufe": "\"><img src=x alt=tcstufe onerror=\"document.title='AUSGEFUEHRT'\">",
+          "tc_modus": "\"><img src=x alt=tcmodus onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gasgriff_rolle": "\"><img src=x alt=gasgriff onerror=\"document.title='AUSGEFUEHRT'\">",
+        "sekundaer": {
+          "ritzel": "\"><img src=x alt=sek_ritzel onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenrad": "\"><img src=x alt=sek_kettenrad onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenlaenge": "\"><img src=x alt=sek_kettenlaenge onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gabel": {
+          "negativfederweg_mm": "\"><img src=x alt=gabel_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "durchstreckung_mm": "\"><img src=x alt=gabel_durchstreckung_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=gabel_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=gabel_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=gabel_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oeltyp": "\"><img src=x alt=gabel_oeltyp onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oelstand_mm": "\"><img src=x alt=gabel_oelstand_mm onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "federbein": {
+          "negativfederweg_mm": "\"><img src=x alt=fb_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "hoehe_mm": "\"><img src=x alt=fb_hoehe_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "messpunkt": "\"><img src=x alt=fb_messpunkt onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=fb_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=fb_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=fb_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "bestzeit": "1:50.000",
+        "notiz": "\"><img src=x alt=notiz onerror=\"document.title='AUSGEFUEHRT'\">",
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "\"><img src=x alt=sid3 onerror=\"document.title='AUSGEFUEHRT'\">",
+        "vehicleId": "\"><img src=x alt=vid onerror=\"document.title='AUSGEFUEHRT'\">",
+        "datum": "\"><img src=x alt=datum onerror=\"document.title='AUSGEFUEHRT'\">",
+        "uhrzeit": "\"><img src=x alt=uhrzeit onerror=\"document.title='AUSGEFUEHRT'\">",
+        "strecke": "\"><img src=x alt=strecke onerror=\"document.title='AUSGEFUEHRT'\">",
+        "streckeKm": "\"><img src=x alt=km onerror=\"document.title='AUSGEFUEHRT'\">",
+        "bedingung": "\"><img src=x alt=bedingung onerror=\"document.title='AUSGEFUEHRT'\">",
+        "temperatur": {
+          "luft": "\"><img src=x alt=luft onerror=\"document.title='AUSGEFUEHRT'\">",
+          "asphalt": "\"><img src=x alt=asphalt onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "reifen": {
+          "vorne": {
+            "hersteller": "\"><img src=x alt=v_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=v_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=v_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=v_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          },
+          "hinten": {
+            "hersteller": "\"><img src=x alt=h_hersteller onerror=\"document.title='AUSGEFUEHRT'\">",
+            "modell": "\"><img src=x alt=h_modell onerror=\"document.title='AUSGEFUEHRT'\">",
+            "compound": "\"><img src=x alt=h_compound onerror=\"document.title='AUSGEFUEHRT'\">",
+            "druck": "\"><img src=x alt=h_druck onerror=\"document.title='AUSGEFUEHRT'\">"
+          }
+        },
+        "elektronik": {
+          "tc_stufe": "\"><img src=x alt=tcstufe onerror=\"document.title='AUSGEFUEHRT'\">",
+          "tc_modus": "\"><img src=x alt=tcmodus onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gasgriff_rolle": "\"><img src=x alt=gasgriff onerror=\"document.title='AUSGEFUEHRT'\">",
+        "sekundaer": {
+          "ritzel": "\"><img src=x alt=sek_ritzel onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenrad": "\"><img src=x alt=sek_kettenrad onerror=\"document.title='AUSGEFUEHRT'\">",
+          "kettenlaenge": "\"><img src=x alt=sek_kettenlaenge onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "gabel": {
+          "negativfederweg_mm": "\"><img src=x alt=gabel_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "durchstreckung_mm": "\"><img src=x alt=gabel_durchstreckung_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=gabel_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=gabel_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=gabel_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oeltyp": "\"><img src=x alt=gabel_oeltyp onerror=\"document.title='AUSGEFUEHRT'\">",
+          "oelstand_mm": "\"><img src=x alt=gabel_oelstand_mm onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "federbein": {
+          "negativfederweg_mm": "\"><img src=x alt=fb_negativfederweg_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "hoehe_mm": "\"><img src=x alt=fb_hoehe_mm onerror=\"document.title='AUSGEFUEHRT'\">",
+          "messpunkt": "\"><img src=x alt=fb_messpunkt onerror=\"document.title='AUSGEFUEHRT'\">",
+          "federvorspannung": "\"><img src=x alt=fb_federvorspannung onerror=\"document.title='AUSGEFUEHRT'\">",
+          "druckstufe_klicks": "\"><img src=x alt=fb_druckstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">",
+          "zugstufe_klicks": "\"><img src=x alt=fb_zugstufe_klicks onerror=\"document.title='AUSGEFUEHRT'\">"
+        },
+        "bestzeit": "\"><img src=x alt=bestzeit onerror=\"document.title='AUSGEFUEHRT'\">",
+        "notiz": "\"><img src=x alt=notiz onerror=\"document.title='AUSGEFUEHRT'\">",
+        "createdAt": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "id": "probe-null-session",
+        "vehicleId": "probe-null",
+        "datum": "2026-05-01",
+        "uhrzeit": "10:00",
+        "strecke": "Mettet",
+        "streckeKm": "3.850",
+        "bedingung": "trocken",
+        "temperatur": {
+          "luft": 0,
+          "asphalt": 0
+        },
+        "reifen": {
+          "vorne": {
+            "hersteller": "Probe",
+            "druck": 0
+          },
+          "hinten": {
+            "druck": 0
+          }
+        },
+        "elektronik": {
+          "tc_stufe": 0,
+          "tc_modus": 0
+        },
+        "sekundaer": {},
+        "gabel": {
+          "druckstufe_klicks": 0,
+          "zugstufe_klicks": 0,
+          "federvorspannung": 0
+        },
+        "federbein": {
+          "druckstufe_klicks": 0,
+          "zugstufe_klicks": 0,
+          "hoehe_mm": 0,
+          "messpunkt": 0
+        },
+        "bestzeit": "1:45.000",
+        "notiz": "",
+        "createdAt": "2026-05-01T10:00:00.000Z"
+      }
+    ],
+    "events": []
+  }
+}

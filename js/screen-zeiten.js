@@ -79,9 +79,9 @@ const ScreenZeiten = (() => {
     const tracks = [...new Set(allSessions.map(s => s.strecke).filter(Boolean))];
 
     const vehicleLabel = _filterVehicle
-      ? _esc(vehicles.find(v => v.id === _filterVehicle)?.name || 'Motorrad')
+      ? escapeHtml(vehicles.find(v => v.id === _filterVehicle)?.name || 'Motorrad')
       : 'Alle Motorräder';
-    const trackLabel = _filterTrack ? _esc(_filterTrack) : 'Alle Strecken';
+    const trackLabel = _filterTrack ? escapeHtml(_filterTrack) : 'Alle Strecken';
 
     bar.innerHTML = `
       <button class="filter-chip ${_filterVehicle ? 'active' : ''}" id="filter-vehicle-btn">
@@ -302,7 +302,7 @@ const ScreenZeiten = (() => {
     });
 
     if (_highlightId) {
-      const entry = el.querySelector(`[data-expand-session="${_highlightId}"]`)?.closest('.history-entry');
+      const entry = el.querySelector(`[data-expand-session="${CSS.escape(_highlightId)}"]`)?.closest('.history-entry');
       if (entry) {
         entry.classList.add('just-saved');
         requestAnimationFrame(() => entry.scrollIntoView({ block: 'center' }));
@@ -331,7 +331,7 @@ const ScreenZeiten = (() => {
       <div class="chart-group" data-group="${i}" style="margin-top:${i === 0 ? '0' : '22px'}">
         ${!_filterTrack || showCondToggle ? `
         <div class="chart-group-head">
-          <div class="group-title">${!_filterTrack ? _esc(g.track) : ''}</div>
+          <div class="group-title">${!_filterTrack ? escapeHtml(g.track) : ''}</div>
           ${showCondToggle ? `
           <div class="seg seg-small">
             <button class="${cond === 'trocken' ? 'active' : ''}" data-group-cond="trocken">Trocken</button>
@@ -401,7 +401,7 @@ const ScreenZeiten = (() => {
       info.classList.remove('has-selection');
       return;
     }
-    const parts = [_formatDate(sel.datum) + (sel.uhrzeit ? ' ' + sel.uhrzeit : ''), valueOf(sel)];
+    const parts = [formatDate(sel.datum) + (sel.uhrzeit ? ' ' + sel.uhrzeit : ''), valueOf(sel)];
     if (sel.bestzeit && !valueOf(sel).includes(sel.bestzeit)) parts.push('Runde ' + sel.bestzeit);
     info.textContent = parts.join(' · ') + (sel.id === ctx.bestId ? '  ★ Bestzeit' : '');
     info.classList.add('has-selection');
@@ -438,7 +438,7 @@ const ScreenZeiten = (() => {
           <button class="setup-picker" aria-label="Setup-Wert wählen">
             <span class="card-label" style="margin-bottom:0">Setup-Vergleich ${idx + 1} von ${activeParams.length}</span>
             <span class="setup-picker-label">
-              ${_esc(current.label)}${current.unit ? `<span class="setup-picker-unit"> (${current.unit})</span>` : ''}
+              ${escapeHtml(current.label)}${current.unit ? `<span class="setup-picker-unit"> (${current.unit})</span>` : ''}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
             </span>
           </button>
@@ -604,8 +604,8 @@ const ScreenZeiten = (() => {
         <div class="modal-title">${title} wählen</div>
         <div id="filter-sheet-options">
           ${options.map(opt => `
-            <div class="filter-sheet-option ${opt.value === current ? 'active' : ''}" data-value="${_esc(opt.value)}">
-              <span>${_esc(opt.label)}</span>
+            <div class="filter-sheet-option ${opt.value === current ? 'active' : ''}" data-value="${escapeHtml(opt.value)}">
+              <span>${escapeHtml(opt.label)}</span>
               ${opt.value === current ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
             </div>`).join('')}
         </div>
@@ -637,14 +637,14 @@ const ScreenZeiten = (() => {
       return `
       <div class="bestzeit-banner">
         <div>
-          <div class="bestzeit-label">Bestzeit ${_esc(r.strecke)}</div>
-          <div class="bestzeit-value">${_esc(main.bestzeit)}</div>
+          <div class="bestzeit-label">Bestzeit ${escapeHtml(r.strecke)}</div>
+          <div class="bestzeit-value">${escapeHtml(main.bestzeit)}</div>
           <div class="bestzeit-meta">
-            ${[_formatDate(main.datum), getVehicles().length > 1 ? vehicleName(r.vehicleId) : '', main.reifen?.vorne?.hersteller]
-              .filter(Boolean).map(_esc).join(' · ')}
+            ${[formatDate(main.datum), getVehicles().length > 1 ? vehicleName(r.vehicleId) : '', main.reifen?.vorne?.hersteller]
+              .filter(hasValue).map(escapeHtml).join(' · ')}
           </div>
           ${other ? `
-          <div class="bestzeit-other">Nass: <strong>${_esc(other.bestzeit)}</strong> · ${_formatDate(other.datum)}</div>` : ''}
+          <div class="bestzeit-other">Nass: <strong>${escapeHtml(other.bestzeit)}</strong> · ${escapeHtml(formatDate(other.datum))}</div>` : ''}
         </div>
         <div><span class="badge badge-${main.bedingung === 'nass' ? 'nass' : 'trocken'}">${main.bedingung === 'nass' ? 'nass' : 'trocken'}</span></div>
       </div>`;
@@ -659,13 +659,13 @@ const ScreenZeiten = (() => {
           <span class="best-row-time"><span class="badge badge-nass">nass</span></span>
         </div>
         ${rows.map(r => `
-        <button class="best-row" data-best-track="${_esc(r.strecke)}" data-best-vehicle="${_esc(r.vehicleId)}">
+        <button class="best-row" data-best-track="${escapeHtml(r.strecke)}" data-best-vehicle="${escapeHtml(r.vehicleId)}">
           <span class="best-row-track">
-            ${_esc(r.strecke)}
-            ${showVehicle ? `<small>${_esc(vehicleName(r.vehicleId))}</small>` : ''}
+            ${escapeHtml(r.strecke)}
+            ${showVehicle ? `<small>${escapeHtml(vehicleName(r.vehicleId))}</small>` : ''}
           </span>
-          <span class="best-row-time ${r.trocken ? 'trocken' : 'empty'}">${r.trocken ? _esc(r.trocken.bestzeit) : '—'}</span>
-          <span class="best-row-time ${r.nass ? 'nass' : 'empty'}">${r.nass ? _esc(r.nass.bestzeit) : '—'}</span>
+          <span class="best-row-time ${r.trocken ? 'trocken' : 'empty'}">${r.trocken ? escapeHtml(r.trocken.bestzeit) : '—'}</span>
+          <span class="best-row-time ${r.nass ? 'nass' : 'empty'}">${r.nass ? escapeHtml(r.nass.bestzeit) : '—'}</span>
         </button>`).join('')}
       </div>`;
   }
@@ -680,18 +680,18 @@ const ScreenZeiten = (() => {
 
     return `
       <div class="history-entry">
-        <div class="history-entry-header" data-expand-session="${s.id}">
+        <div class="history-entry-header" data-expand-session="${escapeHtml(s.id)}">
           <div class="history-entry-times">
-            <div class="history-entry-time">${s.bestzeit || '—'}</div>
+            <div class="history-entry-time">${escapeHtml(s.bestzeit) || '—'}</div>
             <div class="history-entry-delta ${isBest ? 'best' : ''}">
               ${isBest ? '★ Best' : delta !== null ? '+' + delta.toFixed(3) + ' s' : ''}
             </div>
           </div>
           <div class="history-entry-info">
-            <div class="history-entry-track">${_esc(s.strecke)}</div>
+            <div class="history-entry-track">${escapeHtml(s.strecke)}</div>
             <div class="history-entry-date">
-              ${_formatDate(s.datum)}${s.uhrzeit ? ' · ' + s.uhrzeit : ''}
-              <span class="badge badge-${s.bedingung}">${s.bedingung}</span>
+              ${escapeHtml(formatDate(s.datum))}${s.uhrzeit ? ' · ' + escapeHtml(s.uhrzeit) : ''}
+              <span class="badge badge-${escapeHtml(s.bedingung)}">${escapeHtml(s.bedingung)}</span>
             </div>
           </div>
         </div>
@@ -703,15 +703,15 @@ const ScreenZeiten = (() => {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
             <span style="font-size:14px;color:var(--danger)">Session wirklich löschen?</span>
             <div style="display:flex;gap:8px">
-              <button class="btn btn-ghost" data-cancel-delete-session="${s.id}">Abbrechen</button>
-              <button class="btn btn-danger" data-confirm-delete-session="${s.id}">Löschen</button>
+              <button class="btn btn-ghost" data-cancel-delete-session="${escapeHtml(s.id)}">Abbrechen</button>
+              <button class="btn btn-danger" data-confirm-delete-session="${escapeHtml(s.id)}">Löschen</button>
             </div>
           </div>` : `
           <div style="display:flex;gap:8px">
-            <button class="btn btn-secondary" data-edit-session="${s.id}" style="flex:1">
+            <button class="btn btn-secondary" data-edit-session="${escapeHtml(s.id)}" style="flex:1">
               Bearbeiten
             </button>
-            <button class="btn btn-ghost" data-delete-session="${s.id}">
+            <button class="btn btn-ghost" data-delete-session="${escapeHtml(s.id)}">
               Löschen…
             </button>
           </div>`}
@@ -733,7 +733,7 @@ const ScreenZeiten = (() => {
       ['Druck Vorne', _num(rv?.druck, 'bar')],
       ['Reifen Hinten', reifenHinten || null],
       ['Druck Hinten', _num(rh?.druck, 'bar')],
-      ['Ritzel / Kettenrad', (s.sekundaer?.ritzel && s.sekundaer?.kettenrad) ? `${s.sekundaer.ritzel} / ${s.sekundaer.kettenrad} = ${formatDecimal(s.sekundaer.kettenrad / s.sekundaer.ritzel, 3)}` : null],
+      ['Ritzel / Kettenrad', _ratio(s.sekundaer?.ritzel, s.sekundaer?.kettenrad)],
       ['Kettenlänge', _num(s.sekundaer?.kettenlaenge, 'Glieder')],
       ['Gabel Negativfederweg', _num(s.gabel?.negativfederweg_mm, 'mm')],
       ['Gabel Durchstreckung', _num(s.gabel?.durchstreckung_mm, 'mm')],
@@ -746,22 +746,22 @@ const ScreenZeiten = (() => {
       ['Federbein Vorspannung', _num(s.federbein?.federvorspannung, 'Umdr.')],
       ['Federbein Druckstufe', _num(s.federbein?.druckstufe_klicks, 'Klicks')],
       ['Federbein Zugstufe', _num(s.federbein?.zugstufe_klicks, 'Klicks')],
-      ['Federbein Höhe', _num(s.federbein?.hoehe_mm, 'mm') ? _num(s.federbein.hoehe_mm, 'mm') + (s.federbein?.messpunkt ? ' (' + s.federbein.messpunkt + ')' : '') : null],
+      ['Federbein Höhe', _num(s.federbein?.hoehe_mm, 'mm') ? _num(s.federbein.hoehe_mm, 'mm') + (hasValue(s.federbein?.messpunkt) ? ' (' + s.federbein.messpunkt + ')' : '') : null],
       ['TC Stufe', _num(s.elektronik?.tc_stufe, '')],
-      ['Motor Modus', s.elektronik?.tc_modus || null],
-      ['Gasgriff Rolle', s.gasgriff_rolle || null],
-    ].filter(([, v]) => v);
+      ['Motor Modus', s.elektronik?.tc_modus],
+      ['Gasgriff Rolle', s.gasgriff_rolle],
+    ].filter(([, v]) => hasValue(v));
 
     return `
       <div class="kv-grid" style="margin-bottom:${s.notiz ? '12px' : '0'}">
         ${rows.map(([k, val]) => `
           <div class="kv-item">
             <span class="kv-key">${k}</span>
-            <span class="kv-value">${_esc(String(val))}</span>
+            <span class="kv-value">${escapeHtml(String(val))}</span>
           </div>`).join('')}
       </div>
       ${s.notiz ? `<div style="font-size:14px;color:var(--text-muted);line-height:1.6;padding-top:8px;border-top:1px solid var(--border)">
-        ${_esc(s.notiz)}
+        ${escapeHtml(s.notiz)}
       </div>` : ''}`;
   }
 
@@ -769,6 +769,13 @@ const ScreenZeiten = (() => {
   function _num(value, unit) {
     if (value === '' || value === undefined || value === null) return null;
     return (formatDecimal(value) + (unit ? ' ' + unit : '')).trim();
+  }
+
+  // „16 / 42 = 2,625“, null wenn eine Seite fehlt. Ohne sinnvolles Verhältnis nur die beiden Werte.
+  function _ratio(ritzel, kettenrad) {
+    if (!hasValue(ritzel) || !hasValue(kettenrad)) return null;
+    const ratio = kettenrad / ritzel;
+    return `${ritzel} / ${kettenrad}` + (Number.isFinite(ratio) ? ` = ${formatDecimal(ratio, 3)}` : '');
   }
 
   // ── Helpers ──
@@ -790,19 +797,8 @@ const ScreenZeiten = (() => {
 
   function _shortDate(dateStr) {
     if (!dateStr) return '';
-    const [, m, d] = dateStr.split('-');
+    const [, m, d] = String(dateStr).split('-');
     return `${d}.${m}.`;
-  }
-
-  function _formatDate(dateStr) {
-    if (!dateStr) return '';
-    const [y, m, d] = dateStr.split('-');
-    return `${d}.${m}.${y}`;
-  }
-
-  function _esc(str) {
-    if (!str && str !== 0) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
   // Neu zeichnen nach Breitenänderung (iPad drehen, Fenster am PC) — Canvas-Graphen skalieren nicht selbst

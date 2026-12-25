@@ -261,6 +261,26 @@ function valueChanged(current, previous) {
 
 // ── Texte ──
 
+// Alles, was aus gespeicherten oder importierten Daten in innerHTML landet, muss hier durch —
+// sonst könnte eine manipulierte Sicherungsdatei Code einschleusen. 0 bleibt '0', fehlend wird ''.
+function escapeHtml(value) {
+  if (!value && value !== 0) return '';
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Datum für die Anzeige: '2026-05-16' → '16.05.2026'. Alles andere bleibt unverändert (vor innerHTML escapen).
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr));
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(dateStr);
+}
+
+// Ist ein Wert eingetragen? 0 zählt, leer und fehlend nicht.
+function hasValue(value) {
+  return value === 0 || Boolean(value);
+}
+
 // Zahl für die Anzeige mit deutschem Komma: 4.555 → '4,555', 2.10 → '2,1'. Leer/ungültig → ''.
 // Rundenzeiten (1:42.870) bleiben bewusst mit Punkt, wie auf Zeitnahme-Monitoren.
 function formatDecimal(value, maxDecimals = 3) {
