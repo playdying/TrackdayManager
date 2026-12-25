@@ -18,9 +18,7 @@ Dieses Produkt entsteht im SV-Leitstand.
 
 ## Aktueller Stand
 
-- **Letztes Tor:** Tor 2 frei mit Auflagen am 2026-12-20 (`entscheidungen/tore/`); Tor 1 und Release-Tor offen
-- **Neueste Übergabenotiz:** `uebergaben/2026-12-20-planer-sprint-1.md`
-- **Backlog:** `plan/backlog.md`
+Steht in `STAND.md`. Pakete und Backlog liegen in `plan/`, Freigaben in `entscheidungen/tore/`.
 
 ## Besonderheiten dieses Produkts
 

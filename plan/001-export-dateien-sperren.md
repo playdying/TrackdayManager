@@ -28,3 +28,13 @@ Zu beachten: Braucht die App später eine neue JSON-Datei direkt im Projektordne
 - automatisch: `npm test` bleibt grün. `git check-ignore` trifft `Trackday-2026-12-20.json` und `Sicherung.json`,
   aber nicht `manifest.json` und `package.json`.
 - im Browser mit Playwright: entfällt, keine Änderung an der Oberfläche.
+
+## Umsetzung (Entwickler)
+- Gebaut: 
+- Annahmen: 
+- Getestet mit: <Befehl und Ergebnis>
+- Offen oder nicht geprüft: 
+
+## Prüfung (Prüfer)
+Runde 1, JJJJ-MM-TT: fertig | zurück
+- <Mangel, Schwere, Begründung, Lösungsvorschlag>

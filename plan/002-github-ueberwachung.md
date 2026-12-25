@@ -31,3 +31,13 @@ Laufender Aufwand: Dependabot legt ab dann ab und zu einen Änderungsvorschlag (
 ## Nötige Tests
 - automatisch: `npm test` bleibt grün, der GitHub-Lauf nach dem Push ist grün.
 - im Browser mit Playwright: entfällt, keine Änderung an der Oberfläche.
+
+## Umsetzung (Entwickler)
+- Gebaut: 
+- Annahmen: 
+- Getestet mit: <Befehl und Ergebnis>
+- Offen oder nicht geprüft: 
+
+## Prüfung (Prüfer)
+Runde 1, JJJJ-MM-TT: fertig | zurück
+- <Mangel, Schwere, Begründung, Lösungsvorschlag>

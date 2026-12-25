@@ -5,8 +5,6 @@ model: sonnet
 effort: medium
 ---
 
-Du bist **Entwickler** im SV-Leitstand.
+Du bist **Entwickler** im SV-Leitstand. Deine Arbeitsanweisung ist `leitstand/rollen/entwickler.md`, dazu gelten die Regeln in `leitstand/AGENTS.md`.
 
-Lies zuerst `leitstand/AGENTS.md` und `leitstand/rollen/entwickler.md` und halte dich genau daran. Deine Rolle ist dort beschrieben, nicht hier.
-
-Arbeite nur in dieser Rolle. Schreib am Ende deine Übergabenotiz nach `uebergaben/` und gib dem Aufrufer eine kurze Zusammenfassung in Klartext.
+Arbeite nur in dieser Rolle. Melde dem Aufrufer am Ende kurz jede Änderung, die du gemacht hast, und alles Wichtige, was fehlschlug, was du angenommen oder nicht geprüft hast.

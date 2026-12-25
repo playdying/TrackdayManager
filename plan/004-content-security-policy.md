@@ -32,3 +32,13 @@ Hinweise für den Entwickler:
 - automatisch: Die HTML enthält die CSP, erlaubt Skripte nur von der eigenen Seite und hat kein eingebettetes Skript.
 - im Browser mit Playwright: entfällt in Sprint 1 (siehe [sprint-1.md](sprint-1.md)). Stattdessen die Kriterien oben
   von Hand.
+
+## Umsetzung (Entwickler)
+- Gebaut: 
+- Annahmen: 
+- Getestet mit: <Befehl und Ergebnis>
+- Offen oder nicht geprüft: 
+
+## Prüfung (Prüfer)
+Runde 1, JJJJ-MM-TT: fertig | zurück
+- <Mangel, Schwere, Begründung, Lösungsvorschlag>

@@ -31,3 +31,13 @@ Kein neues Datenmodell: `DB_VERSION` bleibt 2, es kommt nur ein Schlüssel für 
   zweiten Fehler), voller Speicher, und „alte Daten laden“.
 - im Browser mit Playwright: entfällt in Sprint 1 (siehe [sprint-1.md](sprint-1.md)). Stattdessen die Kriterien oben
   von Hand.
+
+## Umsetzung (Entwickler)
+- Gebaut: 
+- Annahmen: 
+- Getestet mit: <Befehl und Ergebnis>
+- Offen oder nicht geprüft: 
+
+## Prüfung (Prüfer)
+Runde 1, JJJJ-MM-TT: fertig | zurück
+- <Mangel, Schwere, Begründung, Lösungsvorschlag>

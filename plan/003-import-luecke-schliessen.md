@@ -33,3 +33,13 @@ Nicht Teil des Pakets: Das Abweisen falsch aufgebauter Importdateien (B-002, *sp
   die Datumsanzeige.
 - im Browser mit Playwright: entfällt in Sprint 1 (siehe [sprint-1.md](sprint-1.md)). Stattdessen von Hand: die
   manipulierte Datei importieren und alle vier Ansichten durchklicken.
+
+## Umsetzung (Entwickler)
+- Gebaut: 
+- Annahmen: 
+- Getestet mit: <Befehl und Ergebnis>
+- Offen oder nicht geprüft: 
+
+## Prüfung (Prüfer)
+Runde 1, JJJJ-MM-TT: fertig | zurück
+- <Mangel, Schwere, Begründung, Lösungsvorschlag>
