@@ -4,20 +4,20 @@ Eine Seite, wird am Ende jeder Sitzung überschrieben. Ältere Stände zeigt Git
 
 **Stand vom:** 2026-12-25
 **Letztes Tor:** Tor 2 (frei mit Auflagen, 2026-12-20)
-**Sprint:** 1 „Daten sicher halten“, 0 von 5 Paketen fertig
+**Sprint:** 1 „Daten sicher halten“, 1 von 5 Paketen fertig
 
 ## Wo wir stehen
 
-Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, die Pakete 001 bis 005 in `plan/`
-sind alle offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
+Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, Paket 001 ist fertig und geprüft,
+002 bis 005 sind offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
 
-Der Koordinator lässt den Entwickler Paket 001 (Exportdateien sperren) umsetzen und danach den Prüfer prüfen.
+Der Koordinator lässt den Entwickler Paket 002 (GitHub-Überwachung) umsetzen und danach den Prüfer prüfen.
 
 ## Für den CEO
 
-- Ausprobieren: noch nichts Neues
+- Ausprobieren: In der App exportieren, im Projektordner speichern: `git status` zeigt die Datei nicht an.
 - Entscheiden:
   - Release-Tor: Gibst du das Release frei, mit der Auflage zu B-001? (`release/2026-12-20-release-bericht.md`, „empfohlen mit Auflage“)
   - Welche Stufe hat das Produkt? Davon hängt ab, wie streng die nächste Prüfung wird.
@@ -35,11 +35,12 @@ Der Koordinator lässt den Entwickler Paket 001 (Exportdateien sperren) umsetzen
 
 - B-001 bis B-019 seit dem 2026-12-20. Für B-001, B-003, B-006, B-008, B-011, B-014, B-015, B-016 gibt es Pakete,
   B-017 bis B-019 sind unentschieden, der Rest steht auf *später*.
+- B-020 (2026-12-25, Prüfer): Sicherungen in Unterordnern sind nicht gesperrt.
 
 ## Offen und Risiken
 
 - Die Import-Lücke B-001 ist öffentlich beschrieben und noch nicht behoben. Bis Paket 003 nur eigene Sicherungen importieren.
-- Die alte Export-Datei ist seit 2026-12-25 aus dem Projektordner verschoben (B-006). Sie war in keinem Commit.
-  Die Sperre in `.gitignore` für künftige Exporte fehlt noch (B-016, Paket 001).
+- Die Export-Sperre gilt nur für JSON-Dateien direkt im Projektordner, nicht in Unterordnern (B-020).
+- Den Speichern-Dialog der App hat beim Prüfen von Paket 001 niemand im Browser bedient.
 - Oberflächen werden in Sprint 1 von Hand geprüft, Playwright gibt es noch nicht (B-004).
 - `weitermachen.txt` und `.claude/launch.json` sind bewusst nicht committet.

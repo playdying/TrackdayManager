@@ -12,7 +12,7 @@ nicht versehentlich im öffentlichen Repo landen, und GitHub meldet Geheimnisse 
 
 | Nr. | Paket | Aus dem Backlog | Abhängig von | Stand |
 |---|---|---|---|---|
-| 001 | [Exportdateien sperren](001-export-dateien-sperren.md) | B-016, B-006 | keine | offen |
+| 001 | [Exportdateien sperren](001-export-dateien-sperren.md) | B-016, B-006 | keine | fertig |
 | 002 | [GitHub-Überwachung](002-github-ueberwachung.md) | B-014, B-011 | keine | offen |
 | 003 | [Import-Lücke schließen](003-import-luecke-schliessen.md) | B-001, B-008 | keine | offen |
 | 004 | [Content Security Policy](004-content-security-policy.md) | B-015 | 003 | offen |
