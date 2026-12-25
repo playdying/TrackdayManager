@@ -4,7 +4,7 @@ Alles, was noch kein Arbeitspaket ist: Ideen, "sollte"- und "kann"-Mängel vom P
 
 ## Regeln
 
-- **Jeder darf eintragen,** jede Rolle und der CEO. Wer einträgt, vermerkt das in seiner Übergabenotiz unter "Neu im Backlog".
+- **Jeder darf eintragen,** jede Rolle und der CEO. Wer einträgt, vermerkt das in `STAND.md` unter "Neu im Backlog"; Subagenten melden es zurück, statt `STAND.md` zu ändern.
 - **Ein Eintrag je Zeile.** Die Nummern laufen fortlaufend und werden nie neu vergeben.
 - **Feste Spalten,** damit später eine Leitstand-Oberfläche die Backlogs aller Produkte lesen kann. Keine Spalten hinzufügen oder umbenennen, ohne den Leitstand anzupassen.
 - **Am Anfang jedes Sprints** legt der Planer den Backlog dem CEO vor. Der CEO entscheidet je Eintrag: *Paket*, *später* oder *verworfen*.
