@@ -8,9 +8,8 @@ Dieses Produkt entsteht im SV-Leitstand.
 
 - **Warum:** Fahrwerks-, Reifen- und Elektronik-Setup sowie Rundenzeiten je Trackday-Session festhalten, damit man sieht,
   welches Setup auf welcher Strecke bei welcher Bedingung am schnellsten war. *(aus dem Code abgeleitet, Begründung aus Phase 0: offen)*
-- **Stufe:** offen
-- **Nutzer:** Motorradfahrer auf Trackdays, am Handy an der Strecke, dazu iPad und PC. *(aus dem Code abgeleitet; ob nur
-  der Eigentümer oder auch andere: offen)*
+- **Stufe:** 1 (nur für den Eigentümer)
+- **Nutzer:** Motorradfahrer auf Trackdays, am Handy an der Strecke, dazu iPad und PC. Genutzt wird es nur vom Eigentümer.
 - **Technik:** Mobile-first PWA aus reinem HTML/CSS/JavaScript ohne Framework und Build, globale Skripte mit IIFE-Modulen,
   Daten nur im `localStorage` des Geräts, JSON-Export/Import zur Sicherung, Offline-Cache per Service Worker,
   veröffentlicht über GitHub Pages (Action: Tests → Build → Pages). Details in `CLAUDE.md`. *(Tor 2: frei mit Auflagen am 2026-12-20)*
