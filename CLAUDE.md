@@ -21,6 +21,8 @@ Sprache: Deutsch. Design: Dark Theme.
   Schlagen Tests fehl, bleibt die alte Version online und GitHub schickt eine E-Mail.
 - Online geht nur, was in `sw.js` unter ASSETS steht (plus `sw.js` und eine `index.html`-Weiterleitung).
   Tests, Skripte und Doku werden nicht veröffentlicht.
+- Actions sind auf Commit-Kennungen festgesetzt (Version als Kommentar, geprüft von `tests/ci.test.js`).
+  `.github/dependabot.yml` schlägt monatlich neue Versionen als Pull Request vor.
 - Status prüfen: `gh run list --limit 3` bzw. `gh run view <id> --log-failed`
 - Lokale Sperre: `scripts/hooks/pre-commit` bricht Commits bei roten Tests ab. Einmal pro Klon aktivieren:
   `git config core.hooksPath scripts/hooks` (auf diesem PC erledigt). Notfalls `git commit --no-verify`.
@@ -45,10 +47,12 @@ icon.svg                  ← App-Icon (Stoppuhr auf Suzuki-Blau, neongelber Str
 icon-180.png / -192 / -512 ← PNG-Versionen ohne runde Ecken (iOS braucht PNG als apple-touch-icon)
 package.json              ← Nur Skripte (npm test, npm start, npm run build) — keine Abhängigkeiten
 .github/workflows/deploy.yml ← CI/CD: Tests, dann Veröffentlichung auf GitHub Pages
+.github/dependabot.yml       ← Monatliche Vorschläge für neue Action-Versionen
 tests/
   utils.test.js           ← Tests für js/utils.js
   data.test.js            ← Tests für js/data.js (Speichern, Migration, Import)
   build.test.js           ← Tests für Build und Offline-Cache (fehlt eine Datei in sw.js ASSETS?)
+  ci.test.js              ← Tests für die GitHub-Dateien (Actions festgesetzt, Dependabot-Datei da)
   gitignore.test.js       ← Tests für die Sperre der Sicherungsdateien in .gitignore
   helpers/load-app.js     ← Lädt die Browser-Skripte in eine Node-VM mit simuliertem localStorage
 scripts/

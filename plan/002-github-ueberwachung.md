@@ -33,10 +33,27 @@ Laufender Aufwand: Dependabot legt ab dann ab und zu einen Änderungsvorschlag (
 - im Browser mit Playwright: entfällt, keine Änderung an der Oberfläche.
 
 ## Umsetzung (Entwickler)
-- Gebaut: 
-- Annahmen: 
-- Getestet mit: <Befehl und Ergebnis>
-- Offen oder nicht geprüft: 
+- Gebaut: Alle fünf Actions in `deploy.yml` auf Commit-Kennungen festgesetzt (checkout v7.0.1, setup-node v7.2.0,
+  configure-pages v6.0.0, upload-pages-artifact v5.0.1, deploy-pages v5.0.1), `.github/dependabot.yml` angelegt,
+  Test `tests/ci.test.js`, Hinweis in `CLAUDE.md`. Die Repo-Einstellungen wurden nicht verändert.
+- Annahmen: Festgesetzt ist genau der Stand, auf den `@v7` usw. am 2026-12-25 zeigte (kein Versionssprung).
+  Dependabot sucht monatlich, damit selten Arbeit anfällt.
+- Getestet mit: `node --test`, 130 von 130 grün (die zwei neuen Tests waren vor der Änderung rot). Die Kennungen
+  wurden über die GitHub-API den Versionsnummern zugeordnet.
+- Offen oder nicht geprüft: Noch nicht gepusht, also Kriterium 4 (GitHub-Lauf grün, App online) offen. Kriterium 1
+  klickt der CEO nach der Anleitung unten; am 2026-12-25 waren Secret Scanning, Push Protection und
+  Dependabot-Warnungen noch aus.
+
+Anleitung für den CEO (Beschriftungen nicht am Bildschirm geprüft, GitHub benennt sie gelegentlich um):
+
+1. https://github.com/playdying/TrackdayManager/settings/security_analysis öffnen (oder im Repo: **Settings**, links
+   unter „Security“ **Advanced Security** bzw. „Code security“).
+2. Bei **Dependabot alerts** auf **Enable**. Ist die Schaltfläche ausgegraut, zuerst **Dependency graph** einschalten.
+3. Bei **Secret Protection** bzw. „Secret scanning“ auf **Enable** (für öffentliche Repos kostenlos).
+4. Darunter bei **Push protection** auf **Enable**. Steht dort schon „Disable“, ist es bereits an.
+5. Seite neu laden: Bei allen drei steht jetzt **Disable**. Das heißt, sie sind eingeschaltet.
+
+Später legt Dependabot ab und zu einen Pull Request an. Ist dessen Prüfung grün, auf **Merge pull request** klicken.
 
 ## Prüfung (Prüfer)
 Runde 1, JJJJ-MM-TT: fertig | zurück
