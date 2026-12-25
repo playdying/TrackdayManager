@@ -33,6 +33,7 @@ TrackdayManager.html      ← App-Shell: nur HTML-Gerüst, lädt CSS + JS extern
 css/
   app.css                 ← Komplettes Dark-Theme Design-System
 js/
+  sw-register.js          ← Meldet den Service Worker an (eigene Datei wegen der CSP)
   utils.js                ← Reine Hilfsfunktionen ohne DOM/localStorage (Zeiten, Bestzeit-Eingabe, Bestzeiten je Gruppe, Chart-Gruppen, Kategorien, Filter, Texte, escapeHtml, formatDate)
   data.js                 ← Datenschicht: localStorage, CRUD, Migration, Export/Import
   screen-fahrzeuge.js     ← Motorrad-Verwaltung (CRUD mit Inline-Edit)
@@ -66,6 +67,7 @@ README.md                 ← GitHub Projektbeschreibung
 ```
 
 ## Script-Ladereihenfolge in TrackdayManager.html
+Im `<head>` zuerst `js/sw-register.js` (unabhängig von den anderen), am Ende des `<body>`:
 1. `js/utils.js`            — muss zuerst geladen sein (parseTime, formatTime u.a. werden von data.js und den Screens genutzt)
 2. `js/data.js`             — definiert DB, STRECKEN, CRUD-Funktionen
 3. `js/screen-fahrzeuge.js`
@@ -80,6 +82,13 @@ Neue Dateien, die die App braucht, immer in `sw.js` unter ASSETS eintragen — s
 
 `.gitignore` sperrt jede JSON-Datei direkt im Projektordner, damit keine Sicherung ins öffentliche Repo gerät.
 Eine neue JSON-Datei dort, die ins Repo gehört, als Ausnahme eintragen (wie `manifest.json` und `package.json`).
+
+## Content Security Policy
+Die Meta-Zeile oben in `TrackdayManager.html` erlaubt Code nur von der eigenen Seite (`tests/csp.test.js`):
+- Kein eingebettetes `<script>`, kein `onclick="…"`, keine `javascript:`-Adresse. Ereignisse mit `addEventListener`
+  binden. Der Browser blockiert Verstöße ohne Meldung in der App.
+- `style="…"` bleibt erlaubt (`'unsafe-inline'` nur bei `style-src`).
+- Neue fremde Quellen (Schrift, Bild, Abruf) müssen in die Zeile eingetragen werden. Fremd erlaubt ist nur Google Fonts.
 
 ## Tests & Qualität
 - **Vor jedem Commit `npm test` ausführen — nur bei grünen Tests committen.**

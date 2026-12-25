@@ -9,6 +9,7 @@ const ASSETS = [
   '/TrackdayManager/icon-192.png',
   '/TrackdayManager/icon-512.png',
   '/TrackdayManager/css/app.css',
+  '/TrackdayManager/js/sw-register.js',
   '/TrackdayManager/js/utils.js',
   '/TrackdayManager/js/data.js',
   '/TrackdayManager/js/screen-fahrzeuge.js',

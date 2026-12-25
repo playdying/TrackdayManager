@@ -39,6 +39,7 @@ TrackdayManager.html    ← App-Shell (HTML-Gerüst)
 css/
   app.css               ← Dark Theme Design-System
 js/
+  sw-register.js        ← Anmeldung des Service Workers
   utils.js              ← Reine Hilfsfunktionen (Zeiten, Bestzeit-Eingabe, Chart-Logik)
   data.js               ← Datenschicht, CRUD, Export/Import
   screen-fahrzeuge.js   ← Motorrad-Verwaltung
