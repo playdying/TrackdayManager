@@ -4,21 +4,23 @@ Eine Seite, wird am Ende jeder Sitzung überschrieben. Ältere Stände zeigt Git
 
 **Stand vom:** 2026-12-25
 **Letztes Tor:** Tor 2 (frei mit Auflagen, 2026-12-20)
-**Sprint:** 1 „Daten sicher halten“, 4 von 5 Paketen fertig
+**Sprint:** 1 „Daten sicher halten“, 5 von 5 Paketen fertig
 
 ## Wo wir stehen
 
-Die App läuft live (Version 1.2). Sprint 1 ist seit 2026-12-20 geplant und freigegeben, die Pakete 001 bis 004 sind fertig
-und geprüft, 005 ist offen (`plan/sprint-1.md`). Das Produkt ist auf Leitstand v0.4.0 umgestellt; `uebergaben/` ist nur noch Archiv.
+Sprint 1 ist fertig: Alle Pakete 001 bis 005 sind gebaut, geprüft und live (`plan/sprint-1.md`). Die App hat jetzt
+Version 1.3. Das Produkt läuft auf Leitstand v0.4.0; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
 
-Der Koordinator lässt den Entwickler Paket 005 (Datenverlust verhindern) umsetzen und danach den Prüfer prüfen.
+Der CEO probiert das Ergebnis am Gerät aus, danach legt der Planer ihm den Backlog für Sprint 2 vor.
 
 ## Für den CEO
 
-- Ausprobieren: In der App exportieren, im Projektordner speichern: `git status` zeigt die Datei nicht an.
-  Zu Paket 003: auf der lokalen Testkopie `tests/fixtures/manipulierte-sicherung.json` importieren, alles erscheint nur als Text.
+- Ausprobieren:
+  - iPhone oder iPad: App zweimal öffnen, in den Einstellungen steht 1.3. Schrift, Graphen und Export nach iCloud Drive wie vorher?
+  - Lokale Testkopie: `tests/fixtures/manipulierte-sicherung.json` importieren, alles erscheint nur als Text.
+  - Lokale Testkopie: beschädigte Daten werden gemeldet (Schritte in `plan/005-datenverlust-verhindern.md`).
 - Entscheiden:
   - Release-Tor: Gibst du das Release frei, die Auflage zu B-001 ist inzwischen erfüllt. (`release/2026-12-20-release-bericht.md`, „empfohlen mit Auflage“)
   - Welche Stufe hat das Produkt? Davon hängt ab, wie streng die nächste Prüfung wird.
@@ -34,18 +36,15 @@ Der Koordinator lässt den Entwickler Paket 005 (Datenverlust verhindern) umsetz
 
 ## Neu im Backlog
 
-- B-001 bis B-019 seit dem 2026-12-20. Für B-001, B-003, B-006, B-008, B-011, B-014, B-015, B-016 gibt es Pakete,
-  B-017 bis B-019 sind unentschieden, der Rest steht auf *später*.
-- B-020 (2026-12-25, Prüfer): Sicherungen in Unterordnern sind nicht gesperrt.
-- B-021 (2026-12-25, Prüfer): Zwei Schutzstellen haben keinen Test.
-- B-022 (2026-12-25, Prüfer): Kleine Testlücken rund um die Content Security Policy.
+- B-020 bis B-022 (Prüfer): kleine Lücken bei Export-Sperre und Tests.
+- B-023 (Entwickler): Daten aus einer neueren App-Version könnten von einer älteren zurückgeschrieben werden.
+- B-024 (Prüfer, *sollte*): Aufgehobene beschädigte Daten lassen sich in der App nicht herunterholen, am iPhone praktisch gar nicht.
+- B-025, B-026 (Prüfer): Testlücke bei den Hinweisen; ein leerer Eintrag lässt die Ansicht Motorräder leer.
 
 ## Offen und Risiken
 
-- Die Import-Lücke B-001 ist seit Paket 003 geschlossen. Falsch aufgebaute Importdateien können die App vermutlich
-  noch zum Absturz bringen (B-002, *später*).
-- Die Export-Sperre gilt nur für JSON-Dateien direkt im Projektordner, nicht in Unterordnern (B-020).
-- Den Speichern-Dialog der App hat beim Prüfen von Paket 001 niemand im Browser bedient.
-- Die Content Security Policy (Paket 004) ist auf iPhone, iPad, Safari und Firefox nicht geprüft.
-- Oberflächen werden in Sprint 1 von Hand geprüft, Playwright gibt es noch nicht (B-004).
+- Nichts aus Sprint 1 ist auf iPhone, iPad, Safari oder Firefox geprüft.
+- Falsch aufgebaute Importdateien können die App vermutlich noch zum Absturz bringen (B-002).
+- Die Export-Sperre gilt nur für JSON-Dateien direkt im Projektordner (B-020).
+- Oberflächen haben keine automatischen Browser-Tests (B-004).
 - `weitermachen.txt` und `.claude/launch.json` sind bewusst nicht committet.

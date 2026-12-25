@@ -16,7 +16,7 @@ nicht versehentlich im öffentlichen Repo landen, und GitHub meldet Geheimnisse 
 | 002 | [GitHub-Überwachung](002-github-ueberwachung.md) | B-014, B-011 | keine | fertig |
 | 003 | [Import-Lücke schließen](003-import-luecke-schliessen.md) | B-001, B-008 | keine | fertig |
 | 004 | [Content Security Policy](004-content-security-policy.md) | B-015 | 003 | fertig |
-| 005 | [Datenverlust verhindern](005-datenverlust-verhindern.md) | B-003 | keine | offen |
+| 005 | [Datenverlust verhindern](005-datenverlust-verhindern.md) | B-003 | keine | fertig |
 
 Alle anderen Backlog-Einträge stehen auf *später*. Verworfen wurde nichts.
 
