@@ -19,7 +19,6 @@ Der Koordinator lässt den Entwickler Paket 001 (Exportdateien sperren) umsetzen
 
 - Ausprobieren: noch nichts Neues
 - Entscheiden:
-  - Paket 001: Wohin soll die alte Datei `trackday-export-2026-05-16 (2).json`?
   - Release-Tor: Gibst du das Release frei, mit der Auflage zu B-001? (`release/2026-12-20-release-bericht.md`, „empfohlen mit Auflage“)
   - Welche Stufe hat das Produkt? Davon hängt ab, wie streng die nächste Prüfung wird.
   - Tor 1 hat noch keine Freigabe-Notiz.
@@ -40,7 +39,7 @@ Der Koordinator lässt den Entwickler Paket 001 (Exportdateien sperren) umsetzen
 ## Offen und Risiken
 
 - Die Import-Lücke B-001 ist öffentlich beschrieben und noch nicht behoben. Bis Paket 003 nur eigene Sicherungen importieren.
-- Die Export-Datei mit echten Daten liegt noch im Projektordner und ist nur auf diesem PC gegen Git gesperrt, nur für
-  Namen nach dem Muster `trackday-export*.json` (B-016).
+- Die alte Export-Datei ist seit 2026-12-25 aus dem Projektordner verschoben (B-006). Sie war in keinem Commit.
+  Die Sperre in `.gitignore` für künftige Exporte fehlt noch (B-016, Paket 001).
 - Oberflächen werden in Sprint 1 von Hand geprüft, Playwright gibt es noch nicht (B-004).
 - `weitermachen.txt` und `.claude/launch.json` sind bewusst nicht committet.
