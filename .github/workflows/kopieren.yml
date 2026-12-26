@@ -1,0 +1,69 @@
+# Kopiert nach einem Push die STAND.md nach SV-Stand, dort zeigt SV Control sie an.
+# Geladen wird nur, was unter sparse-checkout steht, der uebrige Code gar nicht erst.
+# kopieren/ und sperre/ sind Kopien aus dem Repo SV-Control: dort aendern und hierher uebernehmen.
+# Braucht das Secret SV_STAND_SCHLUESSEL, siehe SV-Control, anleitungen/lieferschluessel.md.
+name: Kopieren
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - STAND.md
+      - kopieren/**
+      - sperre/pruefung.js
+      - .github/workflows/kopieren.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kopieren
+  cancel-in-progress: false
+
+jobs:
+  kopieren:
+    name: Kopieren
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Lieferschluessel vorhanden?
+        env:
+          VORHANDEN: ${{ secrets.SV_STAND_SCHLUESSEL != '' }}
+        run: |
+          if [ "$VORHANDEN" != "true" ]; then
+            echo "::error::Das Secret SV_STAND_SCHLUESSEL fehlt, siehe SV-Control, anleitungen/lieferschluessel.md"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /kopieren/kopieren.js
+            /sperre/pruefung.js
+            /STAND.md
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/SV-Stand
+          ssh-key: ${{ secrets.SV_STAND_SCHLUESSEL }}
+          path: lager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - run: node kopieren/kopieren.js . lager/trackday-manager
+      - name: Nach SV-Stand schieben
+        working-directory: lager
+        run: |
+          git config user.name "Kopierauftrag"
+          git config user.email "kopierauftrag@users.noreply.github.com"
+          git add -A -- trackday-manager
+          git commit -m "Kopie trackday-manager"
+          # Kam inzwischen ein Lebenszeichen an, wird auf ihm neu kopiert.
+          git push || {
+            git fetch origin && git reset --hard "@{u}" &&
+            node ../kopieren/kopieren.js .. trackday-manager &&
+            git add -A -- trackday-manager && git commit -m "Kopie trackday-manager" && git push
+          }

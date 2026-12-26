@@ -1,0 +1,64 @@
+# Einmal pro Woche ein Lebenszeichen nach SV-Stand. Bleibt es aus, warnt SV Control nach neun Tagen.
+# Es kommt nur, wenn die Kopie zur STAND.md passt. GitHub schaltet den Zeitplan in oeffentlichen Repos
+# nach 60 Tagen ohne Aktivitaet ab, dann warnt die App ebenfalls.
+# Braucht dasselbe Secret SV_STAND_SCHLUESSEL wie der Kopierauftrag.
+name: Lebenszeichen
+
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lebenszeichen
+  cancel-in-progress: false
+
+jobs:
+  lebenszeichen:
+    name: Lebenszeichen
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Lieferschluessel vorhanden?
+        env:
+          VORHANDEN: ${{ secrets.SV_STAND_SCHLUESSEL != '' }}
+        run: |
+          if [ "$VORHANDEN" != "true" ]; then
+            echo "::error::Das Secret SV_STAND_SCHLUESSEL fehlt, siehe SV-Control, anleitungen/lieferschluessel.md"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /kopieren/kopieren.js
+            /sperre/pruefung.js
+            /STAND.md
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/SV-Stand
+          ssh-key: ${{ secrets.SV_STAND_SCHLUESSEL }}
+          path: lager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+          package-manager-cache: false
+      - run: node kopieren/kopieren.js --lebenszeichen lager/trackday-manager .
+      - name: Nach SV-Stand schieben
+        working-directory: lager
+        run: |
+          git config user.name "Kopierauftrag"
+          git config user.email "kopierauftrag@users.noreply.github.com"
+          git add -- trackday-manager/kopie.json
+          git commit -m "Lebenszeichen trackday-manager"
+          # Kam inzwischen eine Kopie an, wird das Lebenszeichen auf ihr neu gesetzt.
+          git push || {
+            git fetch origin && git reset --hard "@{u}" &&
+            node ../kopieren/kopieren.js --lebenszeichen trackday-manager .. &&
+            git add -- trackday-manager/kopie.json && git commit -m "Lebenszeichen trackday-manager" && git push
+          }
