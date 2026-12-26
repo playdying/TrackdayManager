@@ -1,5 +1,6 @@
 # Paket 005: Datenverlust verhindern
 
+Nutzen:       Du verlierst nicht unbemerkt Daten.
 Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
@@ -51,6 +52,7 @@ Kein neues Datenmodell: `DB_VERSION` bleibt 2, es kommt nur ein Schlüssel für 
 
 ## Prüfung (Prüfer)
 Runde 1, 2026-12-25: **fertig**
+Fazit: Nicht lesbare Daten werden aufgehoben und gemeldet, fehlgeschlagenes Speichern wird angezeigt.
 
 Sind die gespeicherten Daten nicht lesbar, hebt die App sie auf und sagt es. Klappt das Speichern nicht, erscheint ein
 Hinweis statt „gespeichert“, und die alten Daten bleiben erhalten. Geprüft ist der Stand `4f90131` (Paket `e6f3c63` plus

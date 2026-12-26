@@ -1,5 +1,6 @@
 # Paket 002: GitHub-Überwachung einschalten und Actions festsetzen
 
+Nutzen:       GitHub warnt dich von selbst vor Geheimnissen und bekannten Lücken.
 Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
@@ -57,6 +58,7 @@ Später legt Dependabot ab und zu einen Pull Request an. Ist dessen Prüfung gr�
 
 ## Prüfung (Prüfer)
 Runde 1, 2026-12-25: **zurück**
+Fazit: Das Gebaute passt, aber der Push fehlt und die Schalter auf GitHub sind noch aus.
 
 Am Gebauten ist nichts auszusetzen, der Entwickler muss nichts ändern. Zwei der vier Kriterien sind aber noch nicht
 erfüllt: Der Push fehlt (Koordinator), und die Schalter auf GitHub sind noch aus (CEO).
@@ -89,6 +91,7 @@ Mängel:
 Für Runde 2 reichen diese beiden Punkte, solange sich am Code nichts ändert.
 
 Runde 2, 2026-12-25: **fertig**
+Fazit: Alle Schalter sind richtig gesetzt und die Veröffentlichung funktioniert.
 
 Alle drei Schalter sind richtig gesetzt, und die Veröffentlichung mit den festgesetzten Actions funktioniert. Am Code hat
 sich seit Runde 1 nichts geändert.

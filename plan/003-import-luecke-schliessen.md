@@ -1,5 +1,6 @@
 # Paket 003: Import-Lücke schließen
 
+Nutzen:       Eine manipulierte Sicherungsdatei kann in der App nichts anrichten.
 Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
@@ -51,6 +52,7 @@ Nicht Teil des Pakets: Das Abweisen falsch aufgebauter Importdateien (B-002, *sp
 
 ## Prüfung (Prüfer)
 Runde 1, 2026-12-25: **fertig**
+Fazit: Eine manipulierte Sicherungsdatei kann keinen Code mehr ausführen, ihr Inhalt erscheint nur als Text.
 
 Eine manipulierte Sicherungsdatei kann in der App keinen Code mehr ausführen, ihr Inhalt erscheint nur noch als Text.
 Geprüft ist der Commit `4f5fb6c`. Er ist noch nicht gepusht, die Live-Seite hat die Lücke bis dahin weiter.

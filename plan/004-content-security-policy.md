@@ -1,5 +1,6 @@
 # Paket 004: Content Security Policy
 
+Nutzen:       Die App ist auch dann geschützt, wenn an einer Stelle der Schutz fehlt.
 Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: 003
@@ -55,6 +56,7 @@ Hinweise für den Entwickler:
 
 ## Prüfung (Prüfer)
 Runde 1, 2026-12-25: **fertig**
+Fazit: Der Browser führt nur noch Code der App aus, Aussehen und Bedienung sind gleich geblieben.
 
 Der Browser führt in der App nur noch Code von der eigenen Seite aus. Aussehen und Bedienung sind gleich geblieben.
 Geprüft ist der Commit `29c9715`. Er ist noch nicht gepusht, die Live-Seite hat den Schutz bis dahin nicht.

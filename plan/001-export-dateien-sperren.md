@@ -1,5 +1,6 @@
 # Paket 001: Exportdateien sperren
 
+Nutzen:       Deine Sicherungen landen nicht versehentlich im öffentlichen Repo.
 Stand:        fertig
 Sprint:       1, Daten sicher halten
 Abhängig von: keine
@@ -43,6 +44,7 @@ Zu beachten: Braucht die App später eine neue JSON-Datei direkt im Projektordne
 
 ## Prüfung (Prüfer)
 Runde 1, 2026-12-25: **fertig**
+Fazit: Sicherungsdateien direkt im Projektordner nimmt Git nicht mehr auf, egal wie sie heißen.
 
 Sicherungsdateien direkt im Projektordner nimmt Git nicht mehr auf, egal wie sie heißen.
 
