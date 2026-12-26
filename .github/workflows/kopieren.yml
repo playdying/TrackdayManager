@@ -62,8 +62,9 @@ jobs:
           git add -A -- trackday-manager
           git commit -m "Kopie trackday-manager"
           # Kam inzwischen ein Lebenszeichen an, wird auf ihm neu kopiert.
+          # Still, weil hier auch Commits anderer Projekte ankommen und die Protokolle oeffentlich sein koennen.
           git push || {
-            git fetch origin && git reset --hard "@{u}" &&
+            git fetch --quiet origin && git reset --quiet --hard "@{u}" &&
             node ../kopieren/kopieren.js .. trackday-manager &&
             git add -A -- trackday-manager && git commit -m "Kopie trackday-manager" && git push
           }

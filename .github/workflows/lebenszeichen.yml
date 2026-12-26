@@ -57,8 +57,9 @@ jobs:
           git add -- trackday-manager/kopie.json
           git commit -m "Lebenszeichen trackday-manager"
           # Kam inzwischen eine Kopie an, wird das Lebenszeichen auf ihr neu gesetzt.
+          # Still, weil hier auch Commits anderer Projekte ankommen und die Protokolle oeffentlich sein koennen.
           git push || {
-            git fetch origin && git reset --hard "@{u}" &&
+            git fetch --quiet origin && git reset --quiet --hard "@{u}" &&
             node ../kopieren/kopieren.js --lebenszeichen trackday-manager .. &&
             git add -- trackday-manager/kopie.json && git commit -m "Lebenszeichen trackday-manager" && git push
           }
