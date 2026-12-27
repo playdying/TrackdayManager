@@ -23,6 +23,8 @@ function shell() {
   return path.resolve(kern, '../../..', 'bin', 'bash.exe');
 }
 
+const SCHRITT = /working-directory: lager\n        run: \|\n((?: {10}.*\n)+)/;
+
 // Spielt den Schiebe-Schritt eines Auftrags durch, während andere Projekte `mal`-mal dazwischenkommen.
 function zusammenstoss(t, auftrag, mal) {
   const basis = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-protokoll-'));
@@ -70,7 +72,7 @@ function zusammenstoss(t, auftrag, mal) {
     '',
   ].join('\n'), { mode: 0o755 });
 
-  const schritt = text.split('working-directory: lager\n        run: |\n')[1].replace(/^ {10}/gm, '');
+  const schritt = SCHRITT.exec(text)[1].replace(/^ {10}/gm, '');
   // So ruft GitHub einen Schritt auf.
   const ergebnis = spawnSync(shell(), ['-e', '-c', `sleep() { echo "Pause $1"; }\n${schritt}`], { cwd: path.join(lauf, 'lager'), env, encoding: 'utf8' });
   const protokoll = ergebnis.stdout + ergebnis.stderr;
@@ -101,3 +103,79 @@ describe('Öffentliche Protokolle', () => {
     });
   }
 });
+
+// SV Control Paket 034: Kommt nichts an, meldet der Auftragsteil "melden" das auf einem eigenen Zweig.
+const MELDEZWEIG = 'refs/heads/gescheitert/trackday-manager';
+const liesAuftrag = auftrag => fs.readFileSync(path.join(WURZEL, '.github', 'workflows', `${auftrag}.yml`), 'utf8').replace(/\r\n/g, '\n');
+const meldeteil = auftrag => liesAuftrag(auftrag).split('\n  melden:\n')[1] ?? '';
+
+// Wie bei GitHub: eine flache Kopie von SV-Stand, danach schreibt ein anderes Projekt, dann läuft der Schritt.
+function meldelager(t) {
+  const basis = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-melden-'));
+  t.after(() => fs.rmSync(basis, { recursive: true, force: true }));
+  const env = umgebung(basis);
+  const git = (cwd, ...args) => execFileSync('git', args, { cwd: path.join(basis, cwd), env, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+  const lege = name => {
+    fs.mkdirSync(path.join(basis, 'andere', FREMD), { recursive: true });
+    fs.writeFileSync(path.join(basis, 'andere', FREMD, 'STAND.md'), name);
+    git('andere', 'add', '-A');
+    git('andere', 'commit', '-qm', `Kopie ${FREMD} ${name}`);
+    git('andere', 'push', '-q', 'origin', 'HEAD');
+  };
+  git('.', 'init', '-q', '--bare', '-b', 'master', 'lager.git');
+  git('.', 'clone', '-q', 'lager.git', 'andere');
+  lege('eins');
+  git('.', 'clone', '-q', '--depth', '1', `file://${path.join(basis, 'lager.git').replaceAll('\\', '/')}`, 'lager');
+  lege('zwei');
+  // Was der Server zurückmeldet, darf auch nicht ins Protokoll.
+  const haken = code => fs.writeFileSync(path.join(basis, 'lager.git', 'hooks', 'pre-receive'),
+    `#!/bin/sh\necho ${FREMD}\nexit ${code}\n`, { mode: 0o755 });
+  haken(0);
+  const melde = (auftrag, zeit) => {
+    const block = SCHRITT.exec(meldeteil(auftrag));
+    assert.ok(block, `${auftrag}: kein Auftragsteil "melden"`);
+    const ergebnis = spawnSync(shell(), ['-e', '-c', block[1].replace(/^ {10}/gm, '')],
+      { cwd: path.join(basis, 'lager'), env: { ...env, GIT_COMMITTER_DATE: zeit }, encoding: 'utf8' });
+    return { status: ergebnis.status, protokoll: ergebnis.stdout + ergebnis.stderr };
+  };
+  return { git, haken, melde };
+}
+
+for (const auftrag of ['kopieren', 'lebenszeichen']) {
+  it(`${auftrag}: die Meldung liegt ohne Dateien auf dem eigenen Zweig und ersetzt die vorige`, t => {
+    const { git, melde } = meldelager(t);
+    const haupt = git('lager.git', 'rev-parse', 'master');
+    for (const zeit of ['2026-12-01T10:00:00Z', '2026-12-02T11:00:00Z']) {
+      const { status, protokoll } = melde(auftrag, zeit);
+      assert.strictEqual(status, 0, protokoll);
+      assert.strictEqual(protokoll, '');
+      assert.strictEqual(Date.parse(git('lager.git', 'log', '-1', '--format=%cI', MELDEZWEIG)), Date.parse(zeit));
+    }
+    assert.strictEqual(git('lager.git', 'rev-list', '--count', MELDEZWEIG), '1', 'ohne Vorgänger');
+    assert.strictEqual(git('lager.git', 'ls-tree', '-r', MELDEZWEIG), '', 'ohne Dateien');
+    assert.strictEqual(git('lager.git', 'log', '-1', '--format=%B', MELDEZWEIG), 'Kopieren gescheitert');
+    assert.strictEqual(git('lager.git', 'rev-parse', 'master'), haupt, 'der Stand bleibt unberührt');
+    assert.strictEqual(git('lager.git', 'for-each-ref', '--format=%(refname)'), `${MELDEZWEIG}\nrefs/heads/master`);
+  });
+
+  it(`${auftrag}: kommt auch die Meldung nicht an, ist der Lauf rot und verrät nichts`, t => {
+    const { git, haken, melde } = meldelager(t);
+    haken(1);
+    const { status, protokoll } = melde(auftrag, '2026-12-01T10:00:00Z');
+    assert.strictEqual(status, 1, protokoll);
+    assert.strictEqual(protokoll.trim(), '::error::Die Meldung ist nicht angekommen.');
+    assert.strictEqual(git('lager.git', 'for-each-ref', '--format=%(refname)'), 'refs/heads/master');
+  });
+
+  it(`${auftrag}: gemeldet wird nur nach Scheitern oder Abbruch, mit demselben Lieferschlüssel`, () => {
+    const teil = meldeteil(auftrag);
+    assert.match(teil, new RegExp(`^ {4}needs: ${auftrag}$`, 'm'));
+    // failure() allein reicht nicht: Eine Zeitüberschreitung führt GitHub als abgebrochen.
+    assert.strictEqual(/^ {4}if: (.*)$/m.exec(teil)?.[1],
+      `always() && (needs.${auftrag}.result == 'failure' || needs.${auftrag}.result == 'cancelled')`);
+    assert.match(teil, /repository: \$\{\{ github\.repository_owner \}\}\/SV-Stand\n {10}ssh-key: \$\{\{ secrets\.SV_STAND_SCHLUESSEL \}\}\n {10}path: lager\n/);
+    assert.match(teil, /^ {4}timeout-minutes: 5$/m);
+    assert.deepStrictEqual(teil.match(/git push.*$/gm),
+      [`git push --quiet --force origin "$meldung:${MELDEZWEIG}" >/dev/null 2>&1 && exit 0`]);
+  });
+}

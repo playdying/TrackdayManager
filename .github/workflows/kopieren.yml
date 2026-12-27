@@ -77,3 +77,29 @@ jobs:
           done
           echo "::error::Auch beim fuenften Versuch nicht angekommen, nichts wurde nach SV-Stand geschrieben."
           exit 1
+
+  # Scheitert der Auftragsteil oben, meldet dieser es auf einem eigenen Zweig in SV-Stand (SV Control
+  # Paket 034, Entscheidung 011). failure() reicht nicht: Eine Zeitueberschreitung gilt als abgebrochen.
+  melden:
+    name: Melden
+    needs: kopieren
+    if: always() && (needs.kopieren.result == 'failure' || needs.kopieren.result == 'cancelled')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/SV-Stand
+          ssh-key: ${{ secrets.SV_STAND_SCHLUESSEL }}
+          path: lager
+      - name: Scheitern melden
+        working-directory: lager
+        run: |
+          # Nur dieses Projekt schreibt auf den Zweig. Ein Commit ohne Dateien und ohne Vorgaenger ersetzt den vorigen.
+          # Still, auch die Antwort des Servers, weil die Protokolle oeffentlich sein koennen.
+          git config user.name "Kopierauftrag"
+          git config user.email "kopierauftrag@users.noreply.github.com"
+          meldung=$(git commit-tree -m "Kopieren gescheitert" "$(git mktree </dev/null)")
+          git push --quiet --force origin "$meldung:refs/heads/gescheitert/trackday-manager" >/dev/null 2>&1 && exit 0
+          echo "::error::Die Meldung ist nicht angekommen."
+          exit 1
