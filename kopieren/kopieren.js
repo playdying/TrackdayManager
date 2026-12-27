@@ -1,5 +1,5 @@
 'use strict';
-// Kopierauftrag: legt STAND.md eines Projekts mit kopie.json in seinen Ordner im Zwischenlager.
+// Kopierauftrag: legt STAND.md, Backlog und Pakete eines Projekts mit kopie.json in seinen Ordner im Zwischenlager.
 // Aufruf: node kopieren/kopieren.js <Projektordner> <Ordner in SV-Stand>
 //    oder: node kopieren/kopieren.js --lebenszeichen <Ordner in SV-Stand> <Projektordner>
 // Die Erlaubt-Liste ist fest und steht hier, sie wird nie aus dem Lager nachgeladen (Entscheidung 002).
@@ -7,7 +7,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pruefeInhalt, fassungen, dekodiere } = require('../sperre/pruefung');
 
-const ERLAUBT = 'STAND.md';
+const STAND = 'STAND.md';
+// Aus plan/ nur das Backlog und die Pakete mit dreistelliger Nummer.
+const AUS_PLAN = /^(?:backlog|\d{3}-.*)\.md$/;
 
 // Laengen je Land. Deutsche Form wird auch ohne passende Pruefziffer erkannt (erfundene IBANs).
 const IBAN_LAENGE = {
@@ -44,7 +46,7 @@ function findeIban(zeile) {
 }
 
 // Grund zum Zurueckhalten oder ''. Der Fund selbst steht nie im Grund.
-function sperrgrund(puffer) {
+function sperrgrund(puffer, datei) {
   const funde = pruefeInhalt(puffer, []);
   for (const text of fassungen(puffer)) {
     text.split('\n').forEach((zeile, i) => {
@@ -52,7 +54,7 @@ function sperrgrund(puffer) {
     });
   }
   funde.sort((a, b) => a.zeile - b.zeile);
-  return funde.length ? `${ERLAUBT} zurückgehalten: Zeile ${funde[0].zeile} ${funde[0].art}.` : '';
+  return funde.length ? `${datei} zurückgehalten: Zeile ${funde[0].zeile} ${funde[0].art}.` : '';
 }
 
 // Nur normale Dateien, keine Verknuepfungen, die aus dem Ordner hinausfuehren.
@@ -73,26 +75,49 @@ function alteZeit(datei) {
   }
 }
 
+// Die Erlaubt-Liste eines Projekts: [Pfad im Projekt, Name im Lager]. Im Lager liegen alle Dateien
+// nebeneinander, weil die App in ihrem einen Abruf nur zwei Ebenen tief liest.
+function erlaubteDateien(projekt) {
+  const plan = path.join(projekt, 'plan');
+  let namen = [];
+  try {
+    if (fs.lstatSync(plan).isDirectory()) {
+      namen = fs.readdirSync(plan, { withFileTypes: true })
+        .filter(e => e.isFile() && AUS_PLAN.test(e.name)).map(e => e.name).sort();
+    }
+  } catch { /* ohne plan/ gibt es nur den Stand */ }
+  return [[STAND, STAND], ...namen.map(name => [`plan/${name}`, name])];
+}
+
+// Je erlaubter Datei der Inhalt im Projekt und der Grund, sie zurückzuhalten. "grund" fasst alle zusammen.
+function pruefeProjekt(projekt) {
+  const dateien = erlaubteDateien(projekt).map(([quelle, name]) => {
+    const neu = liesDatei(path.join(projekt, quelle));
+    return { name, neu, grund: neu === null ? `${quelle} fehlt im Projekt.` : sperrgrund(neu, quelle) };
+  });
+  return { dateien, grund: dateien.map(d => d.grund).filter(Boolean).join(' ') };
+}
+
 function kopiere({ projekt, ziel, jetzt = new Date() }) {
   const zeit = jetzt.toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const neu = liesDatei(path.join(projekt, ERLAUBT));
-  const grund = neu === null ? `${ERLAUBT} fehlt im Projekt.` : sperrgrund(neu);
+  const { dateien, grund } = pruefeProjekt(projekt);
 
   if (fs.existsSync(ziel) && !fs.lstatSync(ziel).isDirectory()) fs.rmSync(ziel);
   fs.mkdirSync(ziel, { recursive: true });
 
-  // Bei einem Hindernis bleibt die letzte Kopie, wenn sie die heutige Sperre noch besteht.
-  let inhalt = neu;
-  let stand = zeit;
-  if (grund) {
-    const alt = liesDatei(path.join(ziel, ERLAUBT));
-    inhalt = alt !== null && !sperrgrund(alt) ? alt : null;
-    stand = inhalt === null ? null : alteZeit(path.join(ziel, 'kopie.json'));
+  // Bei einem Hindernis bleibt von dieser Datei die letzte Kopie, wenn sie die heutige Sperre noch besteht.
+  const neu = new Map();
+  for (const d of dateien) {
+    const inhalt = d.grund ? liesDatei(path.join(ziel, d.name)) : d.neu;
+    if (inhalt !== null && !(d.grund && sperrgrund(inhalt, d.name))) neu.set(d.name, inhalt);
   }
+  // "stand" ist die Zeit der liegenden STAND.md.
+  let stand = zeit;
+  if (dateien[0].grund) stand = neu.has(STAND) ? alteZeit(path.join(ziel, 'kopie.json')) : null;
 
   // Der Projektordner im Lager enthaelt nur, was hier neu geschrieben wird.
   for (const name of fs.readdirSync(ziel)) fs.rmSync(path.join(ziel, name), { recursive: true, force: true });
-  if (inhalt !== null) fs.writeFileSync(path.join(ziel, ERLAUBT), dekodiere(inhalt));
+  for (const [name, inhalt] of neu) fs.writeFileSync(path.join(ziel, name), dekodiere(inhalt));
   const kopie = { lebenszeichen: zeit, stand, ergebnis: { ok: !grund, grund } };
   fs.writeFileSync(path.join(ziel, 'kopie.json'), `${JSON.stringify(kopie, null, 2)}\n`);
   return kopie;
@@ -101,13 +126,17 @@ function kopiere({ projekt, ziel, jetzt = new Date() }) {
 // Zeigt das Lager, was ein heiler Kopierauftrag zu diesem Projekt abgelegt hätte? Zurückgehalten zählt,
 // wenn genau dieser Grund dort schon gemeldet ist (B-053).
 function istAktuell(projekt, ziel, ergebnis) {
-  const neu = liesDatei(path.join(projekt, ERLAUBT));
-  const grund = neu === null ? `${ERLAUBT} fehlt im Projekt.` : sperrgrund(neu);
-  if (grund) return !ergebnis.ok && ergebnis.grund === grund;
-  const kopie = liesDatei(path.join(ziel, ERLAUBT));
+  const { dateien, grund } = pruefeProjekt(projekt);
+  if (ergebnis.ok !== !grund || (grund && ergebnis.grund !== grund)) return false;
+  const bekannt = new Set(['kopie.json', ...dateien.map(d => d.name)]);
+  if (!fs.readdirSync(ziel).every(name => bekannt.has(name))) return false;
   // Zeilenenden zählen nicht, sonst gäbe es Fehlalarm, wenn Git sie beim Auschecken umstellt.
   const text = (inhalt) => dekodiere(inhalt).replace(/\r\n/g, '\n');
-  return ergebnis.ok && kopie !== null && text(kopie) === text(neu);
+  return dateien.every((d) => {
+    const kopie = liesDatei(path.join(ziel, d.name));
+    if (d.grund) return kopie === null || !sperrgrund(kopie, d.name);
+    return kopie !== null && text(kopie) === text(d.neu);
+  });
 }
 
 // Wöchentliches Lebenszeichen (Entscheidung 003): nur die Zeit in kopie.json, Stand und Ergebnis bleiben.
@@ -121,7 +150,7 @@ function lebenszeichen({ projekt, ziel, jetzt = new Date() }) {
     throw new Error('kopie.json fehlt oder ist unlesbar. Erst den Auftrag "Kopieren" laufen lassen.');
   }
   if (!istAktuell(projekt, ziel, alt.ergebnis)) {
-    throw new Error(`${ERLAUBT} im Projekt und die Kopie passen nicht zusammen. Bitte den Auftrag "Kopieren" prüfen.`);
+    throw new Error('Projekt und Kopie passen nicht zusammen. Bitte den Auftrag "Kopieren" prüfen.');
   }
   const kopie = { lebenszeichen: jetzt.toISOString().replace(/\.\d{3}Z$/, 'Z'), stand: alt.stand ?? null, ergebnis: alt.ergebnis };
   fs.writeFileSync(datei, `${JSON.stringify(kopie, null, 2)}\n`);

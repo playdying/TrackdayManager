@@ -159,6 +159,22 @@ function sindGeraetenamen(text) {
   return woerter.length > 0 && woerter.every(w => /^(?:neu|alt|aktuell)$/.test(w) || (/^[\p{Lu}\d]/u.test(w) && !THEMA.test(w)));
 }
 
+// Ab hier Paket 016 (B-048), ebenfalls nur zusätzlich.
+const MEHRZAHL = '(?:passwörter|kennwörter|passworte|kennworte)';
+const JEDE_FORM = String.raw`(?:passwörter|kennwörter|passwor[dt]e?|kennworte?|passwd|(?<![a-z])pwd)`;
+const KLAMMER = String.raw`(?:[ \t\u00a0]*\([^():=|\n]{1,40}\))?`;
+const ZEICHEN = String.raw`["']?[ \t\u00a0]*(?::=?|=(?![=>]))[ \t\u00a0]*`;
+// "Passwörter: ...", "Passwörter für NAS: ...".
+const NUR_MEHRZAHL = new RegExp(`${MEHRZAHL}(?:${ZUSATZ})?${ZEICHEN}`, 'gi');
+// "Passwort-Manager: ..." und "Passwort-Test: ...". Nur der Ablageort oder ein Statuswort bleibt frei.
+const MANAGER_TEST = new RegExp(String.raw`${JEDE_FORM}(?:[ \t\u00a0]+|[ \t]*[\p{Pd}\u2212][ \t]*)(?:manager|test)`
+  + `${KLAMMER}${ZEICHEN}`, 'giu');
+// "Passwort NAS und Router:", "Passwort – NAS:": auch "und", "&", "+" und lange Striche zwischen den Namen.
+const VERBINDER = String.raw`(?:[ \t]*[\p{Pd}\u2212\/&+][ \t]*|[ \t\u00a0]+(?:und[ \t\u00a0]+)?)`;
+const NAHE_VERBUNDEN = new RegExp(String.raw`${JEDE_FORM}(${VERBINDER}${NAME}(?:${VERBINDER}${NAME}){0,2})`
+  + `${KLAMMER}${ZEICHEN}`, 'giu');
+const ohneVerbinder = text => text.replace(/(?<=\s)und(?=\s)|[\p{Pd}\u2212&+]/gu, ' ');
+
 function hatZuweisung(zeile) {
   if (FEST_IN_ANFUEHRUNG.test(zeile)) return true;
   const klar = ohneAuszeichnung(zeile);
@@ -166,7 +182,9 @@ function hatZuweisung(zeile) {
   return [...klar.matchAll(ZUWEISUNG)].some(t => istGeheimerWert(rest(t), Boolean(t[1])) || (Boolean(t[1]) && istPasswortRest(rest(t))))
     || [...klar.matchAll(MIT_ZUSATZ)].some(t => istPasswortWert(rest(t)))
     || [...klar.matchAll(OHNE_FUER)].some(t => nurNamen(t[1]) && istPasswortWert(rest(t)))
-    || [...klar.matchAll(NAHE_FORM)].some(t => sindGeraetenamen(t[1]) && istPasswortWert(rest(t)));
+    || [...klar.matchAll(NAHE_FORM)].some(t => sindGeraetenamen(t[1]) && istPasswortWert(rest(t)))
+    || [NUR_MEHRZAHL, MANAGER_TEST].some(muster => [...klar.matchAll(muster)].some(t => istPasswortWert(rest(t))))
+    || [...klar.matchAll(NAHE_VERBUNDEN)].some(t => sindGeraetenamen(ohneVerbinder(t[1])) && istPasswortWert(rest(t)));
 }
 
 // Eine Zelle, die nur das Wort "Passwort" ist, auch "Passwörter", "WLAN-Passwort", "Passwort neu",
@@ -207,7 +225,8 @@ function spaltenwort(zelle) {
   const bisher = SPALTE_BISHER.test(zelle) ? [zelle] : teile(zelle);
   const gefunden = bisher.findIndex(teil => SPALTE_BISHER.test(teil));
   if (gefunden >= 0) return { stelle: gefunden, anzahl: bisher.length };
-  const klar = zelle.replace(/["'`„“”‚‘’«»]/g, '').trim();
+  // "Passwort – NAS" wie "Passwort-NAS" lesen.
+  const klar = zelle.replace(/["'`„“”‚‘’«»]/g, '').replace(/[ \t]*[\u2012-\u2015\u2212][ \t]*/g, '-').trim();
   const t = istSpaltenwort(klar) ? [klar] : klar.split(/[/&+,]|\bund\b/).map(teil => teil.trim());
   const stelle = t.findIndex(istSpaltenwort);
   return stelle < 0 ? null : { stelle, anzahl: t.length };
@@ -219,6 +238,16 @@ function paarTeil(zelle, { stelle, anzahl }) {
   if (VERWEIS.test(zelle)) return null;
   const t = PAAR.exec(zelle);
   return t ? t[anzahl === 2 ? stelle + 1 : 2] : null;
+}
+
+// Paket 016: "admin: Wort", "Anna Muster / Wort", "admin / Wort (alt)". Liefert die möglichen Passwort-Teile.
+const BENUTZER_WERT = /^[\p{L}\d._@+-]{1,60}:[ \t]*(\S+)$/u;
+const NAME_PAAR = /^(\p{Lu}[\p{L}.'-]*(?:[ \t]+\p{Lu}[\p{L}.'-]*){1,2})[ \t]*[/,][ \t]*([^\s/,]+)$/u;
+function weitereTeile(zelle, b) {
+  const ohne = zelle.replace(/[ \t]*\([^()]{0,40}\)$/, '');
+  if (VERWEIS.test(ohne)) return [];
+  const name = NAME_PAAR.exec(ohne);
+  return [paarTeil(ohne, b), BENUTZER_WERT.exec(ohne)?.[1], name?.[b.anzahl === 2 ? b.stelle + 1 : 2]].filter(Boolean);
 }
 
 const TRENNZEILE = /^(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*(?::?-+:?[ \t]*)?)*$/;
@@ -267,8 +296,8 @@ function tabellenFunde(roh) {
       || [...weitere].some(([s, b]) => {
         const zelle = zellen[s] ?? '';
         if (ABLAGEORT.test(zelle)) return false;
-        const teil = paarTeil(zelle, b);
-        return wertDrin(zelle, b) || (teil !== null && !ABLAGEORT.test(teil) && istPasswortWert(teil));
+        return wertDrin(zelle, b) || [paarTeil(zelle, b), ...weitereTeile(zelle, b)]
+          .some(teil => teil && !ABLAGEORT.test(teil) && istPasswortWert(teil));
       });
     const daneben = beschriftet.some((b, s) => b && wertDrin(zellen[s + 1], b)
       // In der Kopfzeile ist ein Wort eine Überschrift, erst Ziffern oder Sonderzeichen machen es zum Wert.

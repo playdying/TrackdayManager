@@ -1,5 +1,5 @@
 # Einmal pro Woche ein Lebenszeichen nach SV-Stand. Bleibt es aus, warnt SV Control nach neun Tagen.
-# Es kommt nur, wenn die Kopie zur STAND.md passt. GitHub schaltet den Zeitplan in oeffentlichen Repos
+# Es kommt nur, wenn alle Kopien zum Projekt passen. GitHub schaltet den Zeitplan in oeffentlichen Repos
 # nach 60 Tagen ohne Aktivitaet ab, dann warnt die App ebenfalls.
 # Braucht dasselbe Secret SV_STAND_SCHLUESSEL wie der Kopierauftrag.
 name: Lebenszeichen
@@ -39,6 +39,8 @@ jobs:
             /kopieren/kopieren.js
             /sperre/pruefung.js
             /STAND.md
+            /plan/backlog.md
+            /plan/[0-9][0-9][0-9]-*.md
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/SV-Stand
