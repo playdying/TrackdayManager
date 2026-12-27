@@ -11,7 +11,7 @@ Sprache: Deutsch. Design: Dark Theme.
 
 ## Hosting & Aufruf
 **Live:** https://playdying.github.io/TrackdayManager/TrackdayManager.html
-**Lokal:** `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html (oder `TrackdayManager.html` per Doppelklick öffnen, dann ohne Service Worker).
+**Lokal:** `npm start` → http://localhost:3002/TrackdayManager/TrackdayManager.html (oder `TrackdayManager.html` per Doppelklick öffnen, dann ohne Service Worker).
 **PWA:** Als Homescreen-App installierbar (iOS Safari: Teilen → Zum Home-Bildschirm).
 **Git:** Einziger Branch ist `master` — Standard-Branch auf GitHub. Keinen `main` anlegen.
 
@@ -100,7 +100,7 @@ Die Meta-Zeile oben in `TrackdayManager.html` erlaubt Code nur von der eigenen S
   Objekte aus der VM vor `deepEqual` mit `plain()` normalisieren (anderer Realm).
 - Neue Rechen-/Logikfunktionen ohne DOM gehören in `js/utils.js` und bekommen Tests in `tests/utils.test.js`
 - Änderungen an Datenmodell, Migration oder Import → Test in `tests/data.test.js`, inkl. „alte Daten importieren"
-- Lokal im Browser testen: `npm start` → http://localhost:3000/TrackdayManager/TrackdayManager.html
+- Lokal im Browser testen: `npm start` → http://localhost:3002/TrackdayManager/TrackdayManager.html
   (Der Vorschau-Browser im Claude-App-Bereich blockiert Service Worker — Fehlermeldung dort ist harmlos)
 
 ## Datenmodell (DB_VERSION = 2)

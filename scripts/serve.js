@@ -1,7 +1,7 @@
 // Lokaler Entwicklungs-Server ohne Abhängigkeiten.
 // Stellt die App unter /TrackdayManager/ bereit — gleicher Pfad wie auf GitHub Pages,
 // damit Service Worker und Manifest (absolute Pfade) auch lokal funktionieren.
-//   npm start  →  http://localhost:3000/TrackdayManager/TrackdayManager.html
+//   npm start  →  http://localhost:3002/TrackdayManager/TrackdayManager.html
 
 const http = require('node:http');
 const fs = require('node:fs');
@@ -18,7 +18,7 @@ function localVersion() {
   return 'local-' + Math.floor(newest).toString(36);
 }
 const BASE = '/TrackdayManager/';
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = Number(process.env.PORT) || 3002;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

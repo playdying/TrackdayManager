@@ -71,7 +71,7 @@ Benötigt nur [Node.js](https://nodejs.org) (LTS) — keine npm-Pakete.
 
 ```
 npm test       # Unit-Tests ausführen
-npm start      # Lokaler Server: http://localhost:3000/TrackdayManager/TrackdayManager.html
+npm start      # Lokaler Server: http://localhost:3002/TrackdayManager/TrackdayManager.html
 npm run build  # Website wie online nach _site/ bauen
 ```
 
