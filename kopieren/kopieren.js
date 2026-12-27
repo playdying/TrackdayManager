@@ -1,5 +1,6 @@
 'use strict';
-// Kopierauftrag: legt STAND.md, Backlog und Pakete eines Projekts mit kopie.json in seinen Ordner im Zwischenlager.
+// Kopierauftrag: legt STAND.md, Backlog und Pakete eines Projekts mit kopie.json in seinen Ordner im Zwischenlager,
+// dazu die Fabrik-Angaben aus fabrik/, wo es den Ordner gibt.
 // Aufruf: node kopieren/kopieren.js <Projektordner> <Ordner in SV-Stand>
 //    oder: node kopieren/kopieren.js --lebenszeichen <Ordner in SV-Stand> <Projektordner>
 // Die Erlaubt-Liste ist fest und steht hier, sie wird nie aus dem Lager nachgeladen (Entscheidung 002).
@@ -10,6 +11,8 @@ const { pruefeInhalt, fassungen, dekodiere } = require('../sperre/pruefung');
 const STAND = 'STAND.md';
 // Aus plan/ nur das Backlog und die Pakete mit dreistelliger Nummer.
 const AUS_PLAN = /^(?:backlog|\d{3}-.*)\.md$/;
+// Aus fabrik/ nur diese: je Unterordner das Muster der Namen.
+const AUS_FABRIK = [['', /^VERSION$/], ['handbuch', /^(?:ablauf|denktiefe)\.md$/], ['rollen', /^[a-z-]+\.md$/]];
 
 // Laengen je Land. Deutsche Form wird auch ohne passende Pruefziffer erkannt (erfundene IBANs).
 const IBAN_LAENGE = {
@@ -78,15 +81,33 @@ function alteZeit(datei) {
 // Die Erlaubt-Liste eines Projekts: [Pfad im Projekt, Name im Lager]. Im Lager liegen alle Dateien
 // nebeneinander, weil die App in ihrem einen Abruf nur zwei Ebenen tief liest.
 function erlaubteDateien(projekt) {
-  const plan = path.join(projekt, 'plan');
-  let namen = [];
+  const plan = dateinamen(path.join(projekt, 'plan'), AUS_PLAN).map(name => [`plan/${name}`, name]);
+  return [[STAND, STAND], ...plan, ...fabrikDateien(projekt)];
+}
+
+// Die normalen Dateien eines echten Ordners, die zum Muster passen. Fehlt er, ist er leer.
+function dateinamen(ordner, muster) {
   try {
-    if (fs.lstatSync(plan).isDirectory()) {
-      namen = fs.readdirSync(plan, { withFileTypes: true })
-        .filter(e => e.isFile() && AUS_PLAN.test(e.name)).map(e => e.name).sort();
-    }
-  } catch { /* ohne plan/ gibt es nur den Stand */ }
-  return [[STAND, STAND], ...namen.map(name => [`plan/${name}`, name])];
+    if (!fs.lstatSync(ordner).isDirectory()) return [];
+    return fs.readdirSync(ordner, { withFileTypes: true })
+      .filter(e => e.isFile() && muster.test(e.name)).map(e => e.name).sort();
+  } catch {
+    return [];
+  }
+}
+
+// Aus fabrik/handbuch/x.md wird im Lager fabrik-handbuch-x.md.
+function fabrikDateien(projekt) {
+  const fabrik = path.join(projekt, 'fabrik');
+  try {
+    // Auch fabrik/ selbst darf keine Verknüpfung sein.
+    if (!fs.lstatSync(fabrik).isDirectory()) return [];
+  } catch {
+    return [];
+  }
+  return AUS_FABRIK.flatMap(([unter, muster]) => dateinamen(path.join(fabrik, unter), muster)
+    .map(name => ['fabrik', unter, name].filter(Boolean)))
+    .map(teile => [teile.join('/'), teile.join('-')]);
 }
 
 // Je erlaubter Datei der Inhalt im Projekt und der Grund, sie zurückzuhalten. "grund" fasst alle zusammen.
