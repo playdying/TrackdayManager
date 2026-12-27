@@ -14,6 +14,9 @@ Dieses Produkt entsteht im SV-Leitstand.
   Daten nur im `localStorage` des Geräts, JSON-Export/Import zur Sicherung, Offline-Cache per Service Worker,
   veröffentlicht über GitHub Pages (Action: Tests → Build → Pages). Details in `CLAUDE.md`. *(Tor 2: frei mit Auflagen am 2026-12-20)*
 - **Tests starten:** `npm test` (eingebauter Node-Test-Runner `node:test`, keine npm-Pakete)
+- **Testadresse:** http://localhost:3002/TrackdayManager/TrackdayManager.html, fest vergeben (`npm start`)
+- **Browser-Prüfung:** ohne Playwright, weil das Produkt bewusst keine npm-Pakete nutzt. Es gilt die Ausnahme aus
+  `leitstand/checklisten/definition-of-done.md`. *(vom CEO freigegeben am 2026-12-27)*
 
 ## Aktueller Stand
 

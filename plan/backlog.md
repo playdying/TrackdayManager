@@ -4,10 +4,11 @@ Alles, was noch kein Arbeitspaket ist: Ideen, "sollte"- und "kann"-Mängel vom P
 
 ## Regeln
 
-- **Jeder darf eintragen,** jede Rolle und der CEO. Wer einträgt, vermerkt das in `STAND.md` unter "Neu im Backlog"; Subagenten melden es zurück, statt `STAND.md` zu ändern.
+- **Jeder darf eintragen,** jede Rolle und der CEO. Neue Einträge nennt `STAND.md` unter "Neu im Backlog".
 - **Ein Eintrag je Zeile.** Die Nummern laufen fortlaufend ab B-001 und werden nie neu vergeben.
 - **Erst der Titel, dann der Rest.** Die Beschreibung beginnt mit einem fetten Kurztitel, den der CEO ohne Code versteht.
-- **Feste Werte.** Herkunft: Rolle und Paket oder Prüfung. Priorität: hoch, mittel, niedrig. Entscheidung: offen, Paket NNN, später, verworfen.
+- **Feste Werte.** Herkunft: Rolle und Paket oder Prüfung, bei Mängeln mit der Schwere in Klammern, etwa "Prüfer, Paket 018 (kann)". Priorität: hoch, mittel, niedrig. Entscheidung: offen, Paket NNN, später, verworfen, erledigt (JJJJ-MM-TT).
+- **"Erledigt"** heißt: ohne eigenes Paket umgesetzt, etwa vom CEO selbst oder als kleiner Auftrag. Wurde dafür Code geändert, hat ihn trotzdem ein Prüfer geprüft.
 - **Feste Spalten,** damit später eine Leitstand-Oberfläche die Backlogs aller Produkte lesen kann. Keine Spalten hinzufügen oder umbenennen, ohne den Leitstand anzupassen.
 - **Am Anfang jedes Sprints** legt der Planer den Backlog dem CEO vor. Der CEO entscheidet je Eintrag: *Paket*, *später* oder *verworfen*.
 - **Sicherheitsrelevante Einträge** sind mit Priorität *hoch* markiert und kommen in der Durchsicht zuerst.
