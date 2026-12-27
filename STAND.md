@@ -11,7 +11,7 @@ Eine Seite, wird nach jedem fertigen Paket und bei jedem Halt überschrieben. Ä
 ## Wo wir stehen
 
 **Pausiert, bis der CEO eigene Wünsche hat.** Kein Sprint 2. Version 1.3 ist live, freigegeben und auf dem iPhone
-getestet. Stufe 1, nur für den CEO. Tor 1 entfällt (Bestandsprojekt), eigener Code bleibt bewusst ohne Lizenz. Das Produkt läuft auf Leitstand v0.4.2; `uebergaben/` ist nur noch Archiv.
+getestet. Stufe 1, nur für den CEO. Tor 1 entfällt (Bestandsprojekt), eigener Code bleibt bewusst ohne Lizenz. Das Produkt läuft auf Leitstand v0.5.0; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
 
@@ -28,9 +28,7 @@ Nichts, bis der CEO einen Wunsch äußert. Dann legt der Planer ihn zusammen mit
 - Getroffene Annahmen:
   - nichts
 - Vorschläge für den Leitstand:
-  - Backlog-Tabelle um eine Spalte für die Schwere (muss/sollte/kann) ergänzen
-  - Festen Ablageort für Release-Berichte festlegen (hier: `release/`)
-  - Für Repos ohne npm-Pakete reichen wohl die kostenlosen GitHub-Funktionen statt gitleaks und OSV-Scanner
+  - nichts
 
 ## Neu im Backlog
 
