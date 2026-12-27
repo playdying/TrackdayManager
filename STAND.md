@@ -2,7 +2,7 @@
 
 Eine Seite, wird nach jedem fertigen Paket und bei jedem Halt überschrieben. Ältere Stände zeigt Git. Zum Weitermachen reicht der Satz: **"Lies STAND.md und mach weiter."**
 
-**Stand vom:** 2026-12-26
+**Stand vom:** 2026-12-27
 **Wartet auf:** niemand (pausiert)
 **Phase:** 6 Release-Prüfung
 **Letztes Tor:** Release-Tor (frei für Version 1.3, 2026-12-25)
@@ -11,7 +11,7 @@ Eine Seite, wird nach jedem fertigen Paket und bei jedem Halt überschrieben. Ä
 ## Wo wir stehen
 
 **Pausiert, bis der CEO eigene Wünsche hat.** Kein Sprint 2. Version 1.3 ist live, freigegeben und auf dem iPhone
-getestet. Stufe 1, nur für den CEO. Tor 1 entfällt (Bestandsprojekt), eigener Code bleibt bewusst ohne Lizenz. Das Produkt läuft auf Leitstand v0.4.1; `uebergaben/` ist nur noch Archiv.
+getestet. Stufe 1, nur für den CEO. Tor 1 entfällt (Bestandsprojekt), eigener Code bleibt bewusst ohne Lizenz. Das Produkt läuft auf Leitstand v0.4.2; `uebergaben/` ist nur noch Archiv.
 
 ## Nächster Schritt
 
