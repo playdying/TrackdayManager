@@ -23,8 +23,8 @@ function shell() {
   return path.resolve(kern, '../../..', 'bin', 'bash.exe');
 }
 
-// Spielt den Schiebe-Schritt eines Auftrags durch, während ein anderes Projekt dazwischenkommt.
-function zusammenstoss(t, auftrag) {
+// Spielt den Schiebe-Schritt eines Auftrags durch, während andere Projekte `mal`-mal dazwischenkommen.
+function zusammenstoss(t, auftrag, mal) {
   const basis = fs.mkdtempSync(path.join(os.tmpdir(), 'sv-protokoll-'));
   t.after(() => fs.rmSync(basis, { recursive: true, force: true }));
   const env = umgebung(basis);
@@ -55,26 +55,48 @@ function zusammenstoss(t, auftrag) {
   const befehl = /- run: node (kopieren\/kopieren\.js .*)\n/.exec(text)[1].split(' ');
   execFileSync(process.execPath, befehl, { cwd: lauf, env, stdio: 'ignore' });
 
-  schreib(path.join(basis, 'andere'), { [`${FREMD}/STAND.md`]: 'erfunden\n' });
-  lege(path.join(basis, 'andere'), `Kopie ${FREMD}`);
   // Auch ein neuer Zweig dort darf nicht mit Namen auftauchen.
   git(path.join(basis, 'andere'), 'push', '-q', 'origin', `HEAD:refs/heads/${FREMD}`);
 
+  // Vor jedem unserer Pushes schiebt ein anderes Projekt, so wird er wirklich abgewiesen.
+  fs.writeFileSync(path.join(lauf, 'lager', '.git', 'hooks', 'pre-push'), [
+    '#!/bin/sh',
+    'unset $(git rev-parse --local-env-vars)',
+    'n=$(cat ../../zaehler 2>/dev/null || echo 0)',
+    `[ "$n" -ge ${mal} ] && exit 0`,
+    'echo $((n + 1)) > ../../zaehler',
+    `cd ../../andere && mkdir -p ${FREMD} && echo $n > ${FREMD}/STAND.md &&`,
+    `git add -A && git commit -qm "Kopie ${FREMD}" && git push -q origin HEAD >/dev/null 2>&1`,
+    '',
+  ].join('\n'), { mode: 0o755 });
+
   const schritt = text.split('working-directory: lager\n        run: |\n')[1].replace(/^ {10}/gm, '');
   // So ruft GitHub einen Schritt auf.
-  const ergebnis = spawnSync(shell(), ['-e', '-c', schritt], { cwd: path.join(lauf, 'lager'), env, encoding: 'utf8' });
+  const ergebnis = spawnSync(shell(), ['-e', '-c', `sleep() { echo "Pause $1"; }\n${schritt}`], { cwd: path.join(lauf, 'lager'), env, encoding: 'utf8' });
   const protokoll = ergebnis.stdout + ergebnis.stderr;
   const anzahl = git(path.join(basis, 'lager.git'), 'log', '--format=%s').toString().trim().split('\n').length;
-  return { status: ergebnis.status, protokoll, anzahl };
+  const zaehle = muster => (protokoll.match(muster) || []).length;
+  return { status: ergebnis.status, protokoll, anzahl, abgewiesen: zaehle(/\[(remote )?rejected\]/g), pausen: zaehle(/^Pause \d+$/gm) };
 }
 
 describe('Öffentliche Protokolle', () => {
   for (const auftrag of ['kopieren', 'lebenszeichen']) {
-    it(`${auftrag}: der zweite Versuch zeigt nichts von anderen Projekten`, t => {
-      const { status, protokoll, anzahl } = zusammenstoss(t, auftrag);
+    it(`${auftrag}: viermal abgewiesen, beim fünften Mal angekommen`, t => {
+      const { status, protokoll, anzahl, abgewiesen, pausen } = zusammenstoss(t, auftrag, 4);
       assert.equal(status, 0, protokoll);
-      assert.match(protokoll, /rejected/, 'der erste Versuch ist wirklich abgewiesen worden');
-      assert.equal(anzahl, 3, 'der zweite ist angekommen');
+      assert.equal(abgewiesen, 4, protokoll);
+      assert.equal(pausen, 4, 'vor jedem neuen Versuch eine Pause');
+      assert.equal(anzahl, 6, 'Anfang, vier fremde Stände und unserer');
+      assert.doesNotMatch(protokoll, new RegExp(FREMD, 'i'));
+    });
+
+    it(`${auftrag}: fünfmal abgewiesen, der Lauf ist rot und nichts ist kopiert`, t => {
+      const { status, protokoll, anzahl, abgewiesen, pausen } = zusammenstoss(t, auftrag, 5);
+      assert.equal(status, 1, protokoll);
+      assert.equal(abgewiesen, 5, protokoll);
+      assert.equal(pausen, 4);
+      assert.equal(anzahl, 6, 'Anfang und fünf fremde Stände, keiner von uns');
+      assert.match(protokoll, /::error::.*nichts wurde nach SV-Stand geschrieben/);
       assert.doesNotMatch(protokoll, new RegExp(FREMD, 'i'));
     });
   }

@@ -60,8 +60,13 @@ jobs:
           git commit -m "Lebenszeichen trackday-manager"
           # Kam inzwischen eine Kopie an, wird das Lebenszeichen auf ihr neu gesetzt.
           # Still, weil hier auch Commits anderer Projekte ankommen und die Protokolle oeffentlich sein koennen.
-          git push || {
+          # Bis zu fuenfmal: Liefern mehrere Projekte gleichzeitig, kommt je Runde mindestens eines an.
+          git push && exit 0
+          for versuch in 2 3 4 5; do
+            sleep $((versuch + RANDOM % 5))
             git fetch --quiet origin && git reset --quiet --hard "@{u}" &&
             node ../kopieren/kopieren.js --lebenszeichen trackday-manager .. &&
-            git add -- trackday-manager/kopie.json && git commit -m "Lebenszeichen trackday-manager" && git push
-          }
+            git add -- trackday-manager/kopie.json && git commit -m "Lebenszeichen trackday-manager" && git push && exit 0
+          done
+          echo "::error::Auch beim fuenften Versuch nicht angekommen, nichts wurde nach SV-Stand geschrieben."
+          exit 1
