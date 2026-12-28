@@ -1,5 +1,5 @@
 'use strict';
-// Kopierauftrag: legt STAND.md, Backlog und Pakete eines Projekts mit kopie.json in seinen Ordner im Zwischenlager,
+// Kopierauftrag: legt STAND.md, Backlog, Pakete und Sprint-Dateien eines Projekts mit kopie.json in seinen Ordner im Zwischenlager,
 // dazu die Fabrik-Angaben aus fabrik/, wo es den Ordner gibt.
 // Aufruf: node kopieren/kopieren.js <Projektordner> <Ordner in SV-Stand>
 //    oder: node kopieren/kopieren.js --lebenszeichen <Ordner in SV-Stand> <Projektordner>
@@ -9,8 +9,9 @@ const path = require('node:path');
 const { pruefeInhalt, fassungen, dekodiere } = require('../sperre/pruefung');
 
 const STAND = 'STAND.md';
-// Aus plan/ nur das Backlog und die Pakete mit dreistelliger Nummer.
-const AUS_PLAN = /^(?:backlog|\d{3}-.*)\.md$/;
+// Aus plan/ nur das Backlog, die Pakete mit dreistelliger Nummer und die Sprint-Dateien sprint-<Zahl>.md
+// (Entscheidungen 013 und 014).
+const AUS_PLAN = /^(?:backlog|\d{3}-.*|sprint-\d+)\.md$/;
 // Aus fabrik/ nur diese: je Unterordner das Muster der Namen.
 const AUS_FABRIK = [['', /^VERSION$/], ['handbuch', /^(?:ablauf|denktiefe)\.md$/], ['rollen', /^[a-z-]+\.md$/]];
 

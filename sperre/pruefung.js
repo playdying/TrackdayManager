@@ -175,6 +175,107 @@ const NAHE_VERBUNDEN = new RegExp(String.raw`${JEDE_FORM}(${VERBINDER}${NAME}(?:
   + `${KLAMMER}${ZEICHEN}`, 'giu');
 const ohneVerbinder = text => text.replace(/(?<=\s)und(?=\s)|[\p{Pd}\u2212&+]/gu, ' ');
 
+// Ab hier Paket 053 (B-070), wieder nur zusätzlich.
+const KANTE = '["\'`„“”‚‘’«»]';
+// Wie VERBINDER, dazu Komma und "oder".
+const VERBINDER_WEIT = String.raw`(?:[ \t]*[\p{Pd}\u2212\/&+,][ \t]*|[ \t\u00a0]+(?:(?:und|oder)[ \t\u00a0]+)?)`;
+const NAMEN = anzahl => `((?:${VERBINDER_WEIT}${NAME}){${anzahl}})`;
+const DOPPELPUNKT = String.raw`${KANTE}{0,2}[ \t\u00a0]*(?::=?|=(?![=>]))[ \t\u00a0]*`;
+const ohneBindewoerter = text => ohneVerbinder(text).replace(/,|(?<=\s)oder(?=\s)/g, ' ');
+// Die Namen dazwischen müssen Geräte benennen, dann zählt der Wert wie hinter "Passwort:".
+const MIT_GERAETEN = [
+  `${JEDE_FORM}${NAMEN('1,4')}${KLAMMER}${DOPPELPUNKT}`,
+  // "Passwortmanager:", "Passwort-Manager NAS:".
+  String.raw`${JEDE_FORM}(?:[ \t\u00a0]*[\p{Pd}\u2212][ \t\u00a0]*|[ \t\u00a0]+)?(?:manager|test)${NAMEN('0,3')}${KLAMMER}${DOPPELPUNKT}`,
+  // „Passwörter“: ...
+  `${JEDE_FORM}${KANTE}{1,2}()${KLAMMER}${DOPPELPUNKT}`,
+].map(quelle => new RegExp(quelle, 'giu'));
+
+// Die folgenden Regeln schauen nur auf Werte, die wie ein Passwort aussehen: Ziffern und Buchstaben,
+// Sonderzeichen und Buchstaben oder mindestens vier Ziffern.
+const MAILADRESSE = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/;
+function istStark(roh) {
+  const wort = roh.replace(/^[(\["'`„“”‚‘’«»]+|[.,;:!?)\]"'`“”‘’«»]+$/g, '');
+  if (wort.length < 4 || wort.length > 80 || /\s/.test(wort)) return false;
+  if ([VERWEIS, ANGABE, MAILADRESSE, CODE].some(muster => muster.test(wort))) return false;
+  if (PLATZHALTER.exec(wort)?.[0] === wort || ABLAGE_REST.test(wort)) return false;
+  return /^\d{4,}$/.test(wort) || (/\p{L}/u.test(wort) && (/\d/.test(wort) || SONDERZEICHEN.test(wort)));
+}
+// Ein Wert allein, höchstens mit einer Klammer dahinter, auch als Paar "admin / Wert".
+const ALLEIN = /^(?:[^\s\/,]{1,60}[ \t]?[\/,][ \t]{0,3})?([^\s]{1,82})(?:[ \t]{1,3}\([^()]{0,40}\))?[.,;!]?$/;
+const starkAllein = text => {
+  const t = VERWEIS.test(text) ? null : ALLEIN.exec(text);
+  return t !== null && istStark(t[1]);
+};
+
+// "Passwort nas: ...", "Passwort lautet: ..." und "Zugang", "Zugangsdaten", "Login", "PIN".
+const VOR_WERT = [
+  String.raw`${JEDE_FORM}(?:manager|test)?${NAMEN('0,4')}${KLAMMER}${DOPPELPUNKT}`,
+  String.raw`(?<![\p{L}\d])(?:zugangsdaten|zugang|login|pin)(?![\p{L}\d])${NAMEN('0,3')}${KLAMMER}${DOPPELPUNKT}`,
+].map(quelle => new RegExp(quelle, 'giu'));
+// Ohne Doppelpunkt: "Passwort lautet ...", "Passwort für das NAS ist ...".
+const LAUTET = new RegExp(String.raw`${JEDE_FORM}(?:(?:[ \t\u00a0]+|-)(?:(?:für|fuer|fürs|vom|von|zum|zur|beim)[ \t\u00a0]+`
+  + String.raw`(?:(?:das|den|die|dem|der)[ \t\u00a0]+)?)?[\p{L}\d][\p{L}\d._]{0,30}){0,3}[ \t\u00a0]+(?:lautet|ist|heißt|heisst)`
+  + String.raw`(?:[ \t\u00a0]+(?:jetzt|nun|neu))?[ \t\u00a0]+`, 'giu');
+// Ab hier Paket 054 (B-043, B-118), wieder nur zusätzlich und nur für deutliche Werte.
+const PIN_WORT = String.raw`(?<![\p{L}\d])pin(?![\p{L}\d])`;
+// "PIN ist ...", gebaut wie LAUTET.
+const PIN_LAUTET = new RegExp(String.raw`${PIN_WORT}(?:(?:[ \t\u00a0]+|-)(?:(?:für|fuer|fürs|vom|von|zum|zur|beim)[ \t\u00a0]+`
+  + String.raw`(?:(?:das|den|die|dem|der)[ \t\u00a0]+)?)?[\p{L}\d][\p{L}\d._]{0,30}){0,3}[ \t\u00a0]+(?:lautet|ist|heißt|heisst)`
+  + String.raw`(?:[ \t\u00a0]+(?:jetzt|nun|neu))?[ \t\u00a0]+`, 'giu');
+// Bis zu 120 Zeichen zwischen "Passwort" und Doppelpunkt, innerhalb eines Satzes. "PW:" wie "PIN:".
+// "PW" ohne das Kennzeichen i: In Bilddateien steht zufällig auch "pW=".
+const WEITER_WEG = [
+  new RegExp(String.raw`${JEDE_FORM}(?=[ \t\u00a0(-])(?:z\.[ \t]?B\.|(?!z\.)[^:=|.!?\n]|\.(?!\s)){0,120}?${DOPPELPUNKT}`, 'giu'),
+  new RegExp(String.raw`(?<![\p{L}\d])(?:PW|Pw|pw)(?![\p{L}\d])${NAMEN('0,3')}${KLAMMER}${DOPPELPUNKT}`, 'gu'),
+];
+// "Login: admin: Wert": Der Benutzer vor dem zweiten Doppelpunkt zählt nicht zum Wert.
+const BENUTZER_DAVOR = /^[\p{L}\d._@+-]{1,60}:[ \t]+/u;
+const ohneBenutzer = text => text.replace(BENUTZER_DAVOR, '');
+const ZUGANGSWORT = String.raw`(?<![\p{L}\d])(?:zugangsdaten|zugang|login|pin)(?![\p{L}\d])`;
+const MIT_BENUTZER = new RegExp(`${ZUGANGSWORT}${NAMEN('0,3')}${KLAMMER}${DOPPELPUNKT}`, 'giu');
+
+// "AES-256" ist ein Verfahren, kein Passwort.
+const VERFAHREN = /^\p{Lu}{2,6}-\d{1,4}[.,;:!?]?$/u;
+
+function hatNaheForm(klar) {
+  const rest = t => klar.slice(t.index + t[0].length).trimEnd();
+  return MIT_GERAETEN.some(muster => [...klar.matchAll(muster)]
+      .some(t => (!t[1] || sindGeraetenamen(ohneBindewoerter(t[1]))) && istPasswortWert(rest(t))))
+    || VOR_WERT.some(muster => [...klar.matchAll(muster)].some(t => starkAllein(rest(t))))
+    || WEITER_WEG.some(muster => [...klar.matchAll(muster)].some(t => starkAllein(rest(t))))
+    || [...klar.matchAll(MIT_BENUTZER)].some(t => BENUTZER_DAVOR.test(rest(t)) && starkAllein(ohneBenutzer(rest(t))))
+    || [LAUTET, PIN_LAUTET].flatMap(muster => [...klar.matchAll(muster)]).some(t => {
+      const wort = /^\S{0,90}/.exec(rest(t))[0];
+      return !VERFAHREN.test(wort) && istStark(wort);
+    });
+}
+
+// "Passwort:" und der Wert erst darunter. Liefert die Zeilen mit dem Wert, ab 0.
+const NUR_BESCHRIFTUNG = new RegExp(String.raw`${JEDE_FORM}[^:=|\n]{0,60}:$`, 'iu');
+// Paket 054: auch "Zugangsdaten:", "Zugang:", "Login:", "PIN:", "PW:" und Überschriften ohne Doppelpunkt.
+const ZUGANG_BESCHRIFTUNG = new RegExp(String.raw`(?<![\p{L}\d])(?:zugangsdaten|zugang|login|pin|pw)(?![\p{L}\d])`
+  + String.raw`[^:=|\n]{0,60}:$`, 'iu');
+const UEBERSCHRIFT = new RegExp(String.raw`^#{1,6}[ \t]+(?:[\p{L}\d]+[ -]){0,2}(?:[\p{L}\d]{1,30}-)?`
+  + String.raw`(?:${JEDE_FORM}|zugangsdaten|zugang|login|pin|pw)(?![\p{L}\d])(?:[ -][\p{L}\d._]{1,30}){0,3}`
+  + String.raw`(?:[ \t]*\([^()]{0,40}\))?[ \t]*:?(?:[ \t]+#+)?$`, 'iu');
+function folgezeilenFunde(roh) {
+  const funde = new Set();
+  roh.forEach((zeile, i) => {
+    const klar = ohneAuszeichnung(zeile).trimEnd();
+    const kopf = klar.replace(/^(?:[ \t]*>)*[ \t]*/, '');
+    const neu = ZUGANG_BESCHRIFTUNG.test(klar) || (kopf.length <= 120 && UEBERSCHRIFT.test(kopf));
+    if (!neu && !NUR_BESCHRIFTUNG.test(klar)) return;
+    let j = i + 1;
+    // Höchstens eine Leerzeile und ein Codezaun dazwischen.
+    if ((roh[j] ?? '').replace(/^(?:[ \t]*>)+/, '').trim() === '') j++;
+    if ((roh[j] ?? '').trim().startsWith('```')) j++;
+    const wert = ohneAuszeichnung((roh[j] ?? '').trim().replace(/^(?:>[ \t]*)*(?:(?:[-*+]|\d{1,3}\.)[ \t]+)?/, ''));
+    if (starkAllein(wert) || (neu && starkAllein(ohneBenutzer(wert)))) funde.add(j);
+  });
+  return funde;
+}
+
 function hatZuweisung(zeile) {
   if (FEST_IN_ANFUEHRUNG.test(zeile)) return true;
   const klar = ohneAuszeichnung(zeile);
@@ -184,7 +285,8 @@ function hatZuweisung(zeile) {
     || [...klar.matchAll(OHNE_FUER)].some(t => nurNamen(t[1]) && istPasswortWert(rest(t)))
     || [...klar.matchAll(NAHE_FORM)].some(t => sindGeraetenamen(t[1]) && istPasswortWert(rest(t)))
     || [NUR_MEHRZAHL, MANAGER_TEST].some(muster => [...klar.matchAll(muster)].some(t => istPasswortWert(rest(t))))
-    || [...klar.matchAll(NAHE_VERBUNDEN)].some(t => sindGeraetenamen(ohneVerbinder(t[1])) && istPasswortWert(rest(t)));
+    || [...klar.matchAll(NAHE_VERBUNDEN)].some(t => sindGeraetenamen(ohneVerbinder(t[1])) && istPasswortWert(rest(t)))
+    || hatNaheForm(klar);
 }
 
 // Eine Zelle, die nur das Wort "Passwort" ist, auch "Passwörter", "WLAN-Passwort", "Passwort neu",
@@ -244,11 +346,60 @@ function paarTeil(zelle, { stelle, anzahl }) {
 const BENUTZER_WERT = /^[\p{L}\d._@+-]{1,60}:[ \t]*(\S+)$/u;
 const NAME_PAAR = /^(\p{Lu}[\p{L}.'-]*(?:[ \t]+\p{Lu}[\p{L}.'-]*){1,2})[ \t]*[/,][ \t]*([^\s/,]+)$/u;
 function weitereTeile(zelle, b) {
-  const ohne = zelle.replace(/[ \t]*\([^()]{0,40}\)$/, '');
+  // Nur am Anfang der Leerzeichen suchen, sonst kostet jede Stelle darin den ganzen Rest (B-072).
+  const ohne = zelle.replace(/(?<![ \t])[ \t]*\([^()]{0,40}\)$/, '');
   if (VERWEIS.test(ohne)) return [];
   const name = NAME_PAAR.exec(ohne);
   return [paarTeil(ohne, b), BENUTZER_WERT.exec(ohne)?.[1], name?.[b.anzahl === 2 ? b.stelle + 1 : 2]].filter(Boolean);
 }
+
+// Paket 053: "Wort (alt)", "anna muster / Wort", "Anna Muster: Wort", "admin - Wort", "admin / Wort, alt"
+// und "..., Kennung: Wort".
+const STAND_DAHINTER = /\((?:alt|neu|aktuell)\b[^()]{0,40}\)$/i;
+const KLEINER_NAME_PAAR = /^(\p{Ll}[\p{L}.'-]*(?:[ \t]+\p{Ll}[\p{L}.'-]*){1,2})[ \t]*[\/,][ \t]*([^\s\/,]+)$/u;
+const NAME_WERT = /^\p{L}[\p{L}.'-]*(?:[ \t]+\p{L}[\p{L}.'-]*){1,2}:[ \t]*(\S+)$/u;
+const STRICH_WERT = /^([\p{L}\d._@+]{1,60})[ \t]+[-–—][ \t]+(\S+)$/u;
+const SPAETER_WERT = /[,;\/][ \t]*[\p{L}-]{1,30}:[ \t]*([^\s,;]+)$/u;
+function naheTeile(zelle, b) {
+  const stelle = b.anzahl === 2 ? b.stelle + 1 : 2;
+  const stand = STAND_DAHINTER.exec(zelle);
+  const vorStand = stand ? zelle.slice(0, stand.index).trim() : '';
+  const komma = /,[ \t]*(?:alt|neu|aktuell|seit)\b[^,\/]{0,30}$/i.exec(zelle) ?? /(?<=\/[^,\/]{1,60}),[^,\/]{0,40}$/.exec(zelle);
+  const ohne = komma ? zelle.slice(0, komma.index).trim() : '';
+  const strich = STRICH_WERT.exec(zelle);
+  return [
+    /^\S+$/.test(vorStand) ? vorStand : null,
+    ...(ohne ? [paarTeil(ohne, b), ...weitereTeile(ohne, b)] : []),
+    KLEINER_NAME_PAAR.exec(zelle)?.[stelle],
+    NAME_WERT.exec(zelle)?.[1],
+    strich && !ABLAGEORT.test(strich[1]) ? strich[2] : null,
+    SPAETER_WERT.exec(zelle)?.[1],
+  ].filter(Boolean);
+}
+
+// Spalten "Zugang" und "Login": Dort stehen auch Rechte wie "nur Lesen", darum nur deutliche Werte.
+const ZUGANGSSPALTE = new RegExp(String.raw`^(?:[\p{L}\d]+[ -]){0,2}(?:[\p{L}\d]{1,30}-)?(?:Zugang|Login)`
+  + String.raw`(?:[ \t]+(?:neu|alt|aktuell))?(?:${ZUSATZ})?[ \t]*:?$`, 'iu');
+// Paket 054: dazu "Logins", "Zugänge", "PIN", ein Gerätename dahinter und "Benutzer / Login".
+const ZUGANGSSPALTE_WEIT = new RegExp(String.raw`^(?:[\p{L}\d]+[ -]){0,2}(?:[\p{L}\d]{1,30}-)?(?:Zugang|Zugänge|Logins?|PIN)`
+  + String.raw`((?:(?:[ \t]+|-)${KEIN_NAME}[\p{L}\d][\p{L}\d._]{0,30}){0,3})(?:${ZUSATZ})?[ \t]*:?$`, 'iu');
+const istZugangsspalte = zelle => zelle.length <= 80 && (ZUGANGSSPALTE.test(zelle)
+  || zelle.split(/[\/&+,]|\bund\b/).some(teil => {
+    const t = ZUGANGSSPALTE_WEIT.exec(teil.trim());
+    return t !== null && (!t[1].trim() || sindGeraetenamen(t[1]));
+  }));
+// "Passwort NAS" und "PW" links in einer Zeile: Dort zählt der Wert wie neben "Passwort".
+const PASSWORT_MIT_NAME = new RegExp(String.raw`^(?:[\p{L}\d]+[ -]){0,2}(?:[\p{L}\d]{1,30}-)?(?:PW|${PASSWORTFORM})`
+  + String.raw`((?:(?:[ \t]+|-)${KEIN_NAME}[\p{L}\d][\p{L}\d._\/]{0,30}){0,3})(?:${ZUSATZ})?[ \t]*:?$`, 'iu');
+function istPasswortzeile(zelle) {
+  if (zelle.length > 80) return false;
+  const t = PASSWORT_MIT_NAME.exec(zelle);
+  return t !== null && (!t[1].trim() || sindGeraetenamen(t[1]));
+}
+const zugangsTeile = zelle => zelle.split(/[\/,;]|:[ \t]|[ \t][-–—][ \t]|\(/).map(t => t.trim());
+// Beschriftung links in einer Zeile: "Passwort-NAS", "Passwort-Manager", "Login NAS", "PIN".
+const ZEILENNAME = new RegExp(String.raw`^(?:[\p{L}\d]+[ -]){0,2}(?:[\p{L}\d]{1,30}-)?(?:${JEDE_FORM}|zugangsdaten|zugang|login|pin(?![\p{L}])|pw(?![\p{L}]))`
+  + String.raw`[\p{L}\d ._\/&+,()\p{Pd}]{0,50}:?$`, 'iu');
 
 const TRENNZEILE = /^(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*(?::?-+:?[ \t]*)?)*$/;
 
@@ -272,11 +423,13 @@ function tabellenFunde(roh) {
   };
   let spalten = new Map(); // Spalte -> Beschriftung, aus den Kopfzeilen der laufenden Tabelle
   let weitere = new Map(); // ebenso für "PW" und "Zugangsdaten", getrennt, damit sich nichts überschreibt
+  let zugang = new Set(); // Spalten "Zugang" und "Login"
   let mitKopf = false; // Tabellen ohne Randstriche erkennt man an der Trennzeile
   for (let i = 0; i < zeilen.length; i++) {
     if (!zeilen[i].includes('|')) {
       spalten = new Map();
       weitere = new Map();
+      zugang = new Set();
       mitKopf = false;
       continue;
     }
@@ -296,20 +449,85 @@ function tabellenFunde(roh) {
       || [...weitere].some(([s, b]) => {
         const zelle = zellen[s] ?? '';
         if (ABLAGEORT.test(zelle)) return false;
-        return wertDrin(zelle, b) || [paarTeil(zelle, b), ...weitereTeile(zelle, b)]
+        return wertDrin(zelle, b) || [paarTeil(zelle, b), ...weitereTeile(zelle, b), ...naheTeile(zelle, b)]
           .some(teil => teil && !ABLAGEORT.test(teil) && istPasswortWert(teil));
       });
-    const daneben = beschriftet.some((b, s) => b && wertDrin(zellen[s + 1], b)
+    const links = zellen.map((z, s) => beschriftet[s] ?? (istPasswortzeile(z) ? { stelle: 0, anzahl: 1 } : null));
+    const daneben = links.some((b, s) => b && wertDrin(zellen[s + 1], b)
       // In der Kopfzeile ist ein Wort eine Überschrift, erst Ziffern oder Sonderzeichen machen es zum Wert.
       && (!kopf || /\d/.test(zellen[s + 1]) || SONDERZEICHEN.test(zellen[s + 1])));
-    if (inSpalte || daneben) funde.add(i);
+    const deutlich = [...zugang].some(s => !VERWEIS.test(zellen[s] ?? '') && zugangsTeile(zellen[s] ?? '').some(istStark))
+      || zellen.some((z, s) => z.length <= 80 && ZEILENNAME.test(z) && starkAllein(zellen[s + 1] ?? ''));
+    if (inSpalte || daneben || deutlich) funde.add(i);
     if (vorTrennzeile || vorLinie) {
       mitKopf = true;
       beschriftet.forEach((b, s) => { if (b) spalten.set(s, b); });
       zellen.map(spaltenwort).forEach((b, s) => { if (b) weitere.set(s, b); });
+      zellen.forEach((z, s) => { if (istZugangsspalte(z)) zugang.add(s); });
     }
     if (vorLinie) i++;
   }
+  return funde;
+}
+
+// HTML-Tabellen (Paket 054) als Markdown-Tabellen lesen, dann gelten dieselben Regeln.
+const HTML_MARKE = /<(\/?)(table|thead|tr|th|td)(?![\p{L}\d-])[^<>]*>/giu;
+const zellText = roh => roh.replace(/<\/?[a-z][^<>]*>/gi, ' ').replace(/&nbsp;/gi, ' ')
+  .replace(/\s+/g, ' ').trim().replaceAll('|', '\\|');
+
+// Ergebnis: die Nummern der Zeilen, in denen eine betroffene Tabellenreihe beginnt, ab 0.
+function htmlFunde(text) {
+  const funde = new Set();
+  let reihen = [];
+  let reihe = null;
+  let zelleAb = -1;
+  let imKopf = false;
+  let zeile = 0;
+  let gezaehlt = 0;
+  const zeileBei = stelle => {
+    for (; gezaehlt < stelle; gezaehlt++) if (text[gezaehlt] === '\n') zeile++;
+    return zeile;
+  };
+  const zelleZu = bis => {
+    if (zelleAb >= 0) reihe.zellen.push(zellText(text.slice(zelleAb, bis)));
+    zelleAb = -1;
+  };
+  const tabelleZu = () => {
+    const zeilen = [];
+    const herkunft = [];
+    reihen.filter(r => r.zellen.length).forEach((r, i) => {
+      zeilen.push(`| ${r.zellen.join(' | ')} |`);
+      herkunft.push(r.zeile);
+      if (i === 0 && r.kopf) {
+        zeilen.push('|---|');
+        herkunft.push(r.zeile);
+      }
+    });
+    for (const i of tabellenFunde(zeilen)) funde.add(herkunft[i]);
+    reihen = [];
+    reihe = null;
+  };
+  const neueReihe = stelle => {
+    reihe = { zellen: [], zeile: zeileBei(stelle), kopf: true };
+    reihen.push(reihe);
+  };
+  for (const t of text.matchAll(HTML_MARKE)) {
+    const zu = t[1] === '/';
+    const marke = t[2].toLowerCase();
+    zelleZu(t.index);
+    if (marke === 'table') tabelleZu();
+    else if (marke === 'thead') imKopf = !zu;
+    else if (marke === 'tr') {
+      if (zu) reihe = null;
+      else neueReihe(t.index);
+    } else if (!zu) {
+      if (!reihe) neueReihe(t.index);
+      if (marke === 'td' && !imKopf) reihe.kopf = false;
+      zelleAb = t.index + t[0].length;
+    }
+  }
+  zelleZu(text.length);
+  tabelleZu();
   return funde;
 }
 
@@ -405,11 +623,13 @@ function pruefeText(text, namen) {
 
   const zeilen = text.split('\n');
   const inTabellen = tabellenFunde(zeilen);
+  const darunter = folgezeilenFunde(zeilen);
+  const inHtml = htmlFunde(text);
   zeilen.forEach((zeile, i) => {
     for (const [art, muster] of SCHLUESSEL_MUSTER) {
       if (muster.test(zeile)) treffer.push({ zeile: i + 1, art: `sieht aus wie: ${art} (Schlüssel)` });
     }
-    if (hatZuweisung(zeile) || inTabellen.has(i)) {
+    if (hatZuweisung(zeile) || inTabellen.has(i) || darunter.has(i) || inHtml.has(i)) {
       treffer.push({ zeile: i + 1, art: 'sieht aus wie: fest eingetragenes Passwort oder Schlüssel (Schlüssel)' });
     }
   });

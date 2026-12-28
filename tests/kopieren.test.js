@@ -1,4 +1,4 @@
-// Liefert STAND.md, Backlog und Pakete nach SV-Stand, das SV Control anzeigt. Die Dateien in kopieren/ und sperre/ sind Kopien aus
+// Liefert STAND.md, Backlog, Pakete und Sprint-Dateien nach SV-Stand, das SV Control anzeigt. Die Dateien in kopieren/ und sperre/ sind Kopien aus
 // dem Repo SV-Control: dort ändern und hierher übernehmen. Alles hier Geprüfte ist erfunden.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,7 +18,7 @@ const GEHEIM = {
 const auftrag = name => fs.readFileSync(path.join(ROOT, '.github', 'workflows', `${name}.yml`), 'utf8').replace(/\r\n/g, '\n');
 const geladen = text => /sparse-checkout: \|\n((?: {12}\S.*\n)+)/.exec(text)[1].trim().split('\n').map(z => z.trim());
 const lies = datei => fs.readFileSync(datei, 'utf8');
-const GELADEN = ['/kopieren/kopieren.js', '/sperre/pruefung.js', '/STAND.md', '/plan/backlog.md', '/plan/[0-9][0-9][0-9]-*.md'];
+const GELADEN = ['/kopieren/kopieren.js', '/sperre/pruefung.js', '/STAND.md', '/plan/backlog.md', '/plan/[0-9][0-9][0-9]-*.md', '/plan/sprint-*.md'];
 
 // Wie bei GitHub: nur die geladenen Dateien, daneben ein leeres Lager, dann der Befehl aus dem Auftrag.
 function nachgestellt(t) {
@@ -44,7 +44,7 @@ function nachgestellt(t) {
 }
 
 describe('Stand an SV Control liefern', () => {
-  it('beide Aufträge laden nur Kopierprogramm, Sperre, STAND.md, Backlog und Pakete', () => {
+  it('beide Aufträge laden nur Kopierprogramm, Sperre, STAND.md, Backlog, Pakete und Sprint-Dateien', () => {
     for (const name of ['kopieren', 'lebenszeichen']) {
       assert.deepEqual(geladen(auftrag(name)), GELADEN, name);
       assert.match(auftrag(name), /sparse-checkout-cone-mode: false/, name);
@@ -68,18 +68,18 @@ describe('Stand an SV Control liefern', () => {
     assert.match(auftrag('lebenszeichen'), new RegExp(`--lebenszeichen ${ORDNER} \\.\\. &&`));
   });
 
-  it('ein Push am Backlog oder an einem Paket startet den Kopierauftrag', () => {
-    assert.ok(auftrag('kopieren').includes("    paths:\n      - STAND.md\n      - plan/backlog.md\n      - 'plan/[0-9][0-9][0-9]-*.md'\n"));
+  it('ein Push am Backlog, an einem Paket oder an einer Sprint-Datei startet den Kopierauftrag', () => {
+    assert.ok(auftrag('kopieren').includes("    paths:\n      - STAND.md\n      - plan/backlog.md\n      - 'plan/[0-9][0-9][0-9]-*.md'\n      - 'plan/sprint-*.md'\n"));
   });
 
-  it('aus plan/ kommen nur Backlog und Pakete mit, eine gelöschte Datei verschwindet', t => {
+  it('aus plan/ kommen nur Backlog, Pakete und Sprint-Dateien mit, eine gelöschte Datei verschwindet', t => {
     const { basis, ziel, schreib, stand, lauf, kopie } = nachgestellt(t);
     stand('erfundener Stand\n');
-    for (const name of ['backlog.md', '001-erstes.md', '002-zweites.md', 'sprint-1.md', 'README.md', '003-notiz.txt']) {
+    for (const name of ['backlog.md', '001-erstes.md', '002-zweites.md', 'sprint-1.md', 'sprint-x.md', 'README.md', '003-notiz.txt']) {
       schreib(`plan/${name}`, 'erfunden\n');
     }
     assert.equal(lauf('kopieren').status, 0);
-    assert.deepEqual(fs.readdirSync(ziel).sort(), ['001-erstes.md', '002-zweites.md', 'STAND.md', 'backlog.md', 'kopie.json']);
+    assert.deepEqual(fs.readdirSync(ziel).sort(), ['001-erstes.md', '002-zweites.md', 'STAND.md', 'backlog.md', 'kopie.json', 'sprint-1.md']);
     assert.equal(lauf('lebenszeichen').status, 0);
     fs.rmSync(path.join(basis, 'plan', '002-zweites.md'));
     assert.equal(lauf('lebenszeichen').status, 1);
